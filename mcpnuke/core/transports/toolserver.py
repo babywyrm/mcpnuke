@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 
 from mcpnuke.core.protocol import LEGACY
-from mcpnuke.core.transports.http import _same_host_hooks
+from mcpnuke.core.transports.http import _same_host_hooks, merge_headers
 
 _DEFAULT_TOOL_NAMES_FILE = Path(__file__).parent.parent.parent / "data" / "tool_names.txt"
 
@@ -143,13 +143,10 @@ class ToolServerSession:
         rather than JSON-RPC, but DPoP is enforced at the HTTP layer above the
         body, so header probes still apply.
         """
-        headers = dict(self._headers)
-        if extra_headers:
-            headers.update(extra_headers)
         return self._client.post(
             self.post_url,
             json=payload,
-            headers=headers,
+            headers=merge_headers(self._headers, extra_headers),
             timeout=timeout or self.timeout,
         )
 

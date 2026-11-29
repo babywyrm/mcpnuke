@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import inspect
 
+import httpx
+
 from mcpnuke.core.session import (
     HTTPSession,
     MCPSession,
@@ -21,6 +23,7 @@ from mcpnuke.core.session import (
     _parse_sse_json,
 )
 from mcpnuke.core.transports.base import HTTPCapableSession, MCPSessionProtocol
+from mcpnuke.core.transports.http import merge_headers
 
 ALL_TRANSPORTS = (MCPSession, HTTPSession, ToolServerSession, StdioSession)
 
@@ -82,6 +85,38 @@ class TestProtocolShape:
         session = HTTPSession("http://mcp.test", "http://mcp.test/mcp")
         assert isinstance(session, MCPSessionProtocol)
         assert isinstance(session, HTTPCapableSession)
+
+
+class TestPostRawHeaderRemoval:
+    """A probe proving a request succeeds without credentials needs the
+    scan's Authorization gone; merging alone can only add or override."""
+
+    def test_merge_headers_drops_a_none_value(self):
+        merged = merge_headers({"Authorization": "Bearer x", "Accept": "a"}, {"Authorization": None, "X": "1"})
+        assert merged == {"Accept": "a", "X": "1"}
+
+    def test_none_removes_the_header_from_the_wire(self):
+        seen: list[httpx.Headers] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.headers)
+            return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {}})
+
+        session = HTTPSession(
+            "http://mcp.test",
+            "http://mcp.test/mcp",
+            headers={"Content-Type": "application/json", "Authorization": "Bearer synthetic"},
+        )
+        session._client = httpx.Client(transport=httpx.MockTransport(handler))
+        payload = {"jsonrpc": "2.0", "id": 1, "method": "tasks/get"}
+        session.post_raw(payload, extra_headers={"Authorization": None})
+        session.post_raw(payload)
+        assert "authorization" not in seen[0]
+        assert seen[1]["authorization"] == "Bearer synthetic"
+
+    def test_every_http_transport_merges_through_the_shared_helper(self):
+        for cls in HTTP_TRANSPORTS:
+            assert "merge_headers(" in inspect.getsource(cls.post_raw), cls.__name__
 
 
 def test_sse_json_ignores_a_non_object():

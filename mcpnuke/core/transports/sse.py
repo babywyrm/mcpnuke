@@ -14,7 +14,7 @@ import httpx
 
 from mcpnuke.core.constants import build_jsonrpc_request as _jrpc
 from mcpnuke.core.protocol import LEGACY
-from mcpnuke.core.transports.http import _auth_headers, _mcp_headers, _same_host_hooks
+from mcpnuke.core.transports.http import _auth_headers, _mcp_headers, _same_host_hooks, merge_headers
 
 _DEFAULT_PORTS: dict[str, int] = {"http": 80, "https": 443}
 
@@ -195,12 +195,10 @@ class MCPSession:
         headers = _mcp_headers(self._auth_token, self._extra_headers)
         if self._session_id:
             headers["Mcp-Session-Id"] = self._session_id
-        if extra_headers:
-            headers.update(extra_headers)
         return self._client.post(
             self.post_url,
             json=payload,
-            headers=headers,
+            headers=merge_headers(headers, extra_headers),
             timeout=timeout or self.timeout,
         )
 

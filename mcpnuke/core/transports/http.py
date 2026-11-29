@@ -102,6 +102,11 @@ def _mcp_headers(auth_token: str | None, extra_headers: dict[str, Any] | None = 
     return h
 
 
+def merge_headers(base: dict[str, Any], extra: dict[str, Any] | None) -> dict[str, Any]:
+    """*base* updated with *extra*. A None value in *extra* removes that header."""
+    merged = {**base, **(extra or {})}
+    return {k: v for k, v in merged.items() if v is not None}
+
 
 def _parse_sse_json(text: str, req_id: int | None = None) -> dict[str, Any] | None:
     """Extract JSON-RPC response from SSE body (event: message / data: {...})."""
@@ -185,12 +190,14 @@ class HTTPSession:
 
         Defined only on HTTP transports, so ``hasattr(session, "post_raw")``
         is the capability test for "this transport has headers to probe".
+
+        A None value in *extra_headers* removes that header, so a probe can
+        send the request without the scan's credential.
         """
-        headers = self._request_headers(
-            payload.get("method", ""), payload.get("params"),
+        headers = merge_headers(
+            self._request_headers(payload.get("method", ""), payload.get("params")),
+            extra_headers,
         )
-        if extra_headers:
-            headers.update(extra_headers)
         return self._client.post(
             self.post_url,
             json=payload,
