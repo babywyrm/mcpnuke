@@ -181,6 +181,9 @@ CHECK_TO_OWASP: dict[str, str] = {
     "teleport_app_enumeration": "MCP07",
     "remote_access": "MCP05",
     "teleport_bot_overprivilege": "MCP02",
+    # A live tasks/list and an unsolicited task. The auth and guessable-ID
+    # findings carry MCP-T11 and map through it.
+    "tasks_extension": "MCP07",
 }
 
 

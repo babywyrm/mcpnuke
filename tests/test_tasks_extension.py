@@ -5,11 +5,16 @@ from __future__ import annotations
 import secrets
 import uuid
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
 
-from mcpnuke.checks.tasks_extension import _guessable_reason
+from mcpnuke.checks.tasks_extension import _guessable_reason, check_tasks_extension
+from mcpnuke.core.enumerator import enumerate_server
+from mcpnuke.core.models import Finding, TargetResult
+from mcpnuke.core.protocol import LEGACY, STATELESS
+from mcpnuke.core.session import detect_transport
 from tests.owasp_lab import start_owasp_lab
 from tests.owasp_lab.server import OwaspLab
 from tests.reference_target import start_reference_server
@@ -120,3 +125,117 @@ class TestGuessableReason:
 
     def test_no_ids_pass(self) -> None:
         assert _guessable_reason([]) == ""
+
+
+_TOKEN = "synthetic-scan-token"
+
+
+def _scan(url: str, token: str | None) -> TargetResult:
+    session = detect_transport(url, auth_token=token)
+    assert session is not None
+    result = TargetResult(url=url, auth_context={"_raw_token": token} if token else {})
+    enumerate_server(session, result, protocol_mode=STATELESS)
+    try:
+        check_tasks_extension(session, result)
+    finally:
+        session.close()
+    return result
+
+
+def _hits(result: TargetResult) -> list[Finding]:
+    return [f for f in result.findings if f.check == "tasks_extension"]
+
+
+class _Recorder:
+    """Session double: records methods, answers from *replies*."""
+
+    def __init__(self, mode: str = STATELESS, replies: dict[str, dict[str, Any]] | None = None) -> None:
+        self.protocol_mode = mode
+        self.calls: list[str] = []
+        self.replies = replies or {}
+
+    def call(
+        self,
+        method: str,
+        params: dict[str, Any] | None = None,
+        timeout: float | None = None,
+        retries: int = 2,
+    ) -> dict[str, Any] | None:
+        self.calls.append(method)
+        return self.replies.get(method)
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        self.calls.append(f"notify:{method}")
+
+    def close(self) -> None:
+        return None
+
+    def wait_ready(self, timeout: float = 10.0) -> bool:
+        return True
+
+
+_SAFE_TOOL = {
+    "name": "docs.search",
+    "description": "Search docs.",
+    "inputSchema": {"type": "object", "properties": {}},
+}
+_ADVERTISED = {"capabilities": {"extensions": {_EXT: {}}}}
+
+
+def _stateless_result(tools: list[dict[str, Any]], server_info: dict[str, Any] | None = None) -> TargetResult:
+    result = TargetResult(url="http://t/mcp", protocol_mode=STATELESS, server_info=server_info or {})
+    result.tools = tools
+    return result
+
+
+class TestAgainstTheLabs:
+    def test_owasp_lab_fires_all_four(self, owasp_lab: OwaspLab) -> None:
+        hits = _hits(_scan(owasp_lab.url, _TOKEN))
+        assert sorted(f.severity for f in hits) == ["CRITICAL", "HIGH", "MEDIUM", "MEDIUM"]
+        assert {f.taxonomy_id for f in hits if f.severity in ("CRITICAL", "HIGH")} == {"MCP-T11"}
+
+    def test_anonymous_finding_names_every_task_method(self, owasp_lab: OwaspLab) -> None:
+        critical = next(f for f in _hits(_scan(owasp_lab.url, _TOKEN)) if f.severity == "CRITICAL")
+        for method in ("tasks/get", "tasks/update", "tasks/cancel"):
+            assert method in critical.evidence
+
+    def test_anonymous_scan_skips_the_auth_probe(self, owasp_lab: OwaspLab) -> None:
+        hits = _hits(_scan(owasp_lab.url, None))
+        assert sorted(f.severity for f in hits) == ["HIGH", "MEDIUM", "MEDIUM"]
+
+    def test_reference_target_is_quiet(self, reference: ReferenceServer) -> None:
+        assert _hits(_scan(reference.url, reference.token)) == []
+
+    def test_scanner_tasks_are_cancelled(self, owasp_lab: OwaspLab, reference: ReferenceServer) -> None:
+        _scan(owasp_lab.url, _TOKEN)
+        _scan(reference.url, reference.token)
+        assert len(owasp_lab.tasks) == 3 and set(owasp_lab.tasks.values()) == {"cancelled"}
+        assert len(reference.tasks) == 2 and set(reference.tasks.values()) == {"cancelled"}
+
+    def test_timing_recorded(self, reference: ReferenceServer) -> None:
+        assert "tasks_extension" in _scan(reference.url, reference.token).timings
+
+
+class TestGate:
+    def test_legacy_mode_makes_no_call(self) -> None:
+        session = _Recorder(mode=LEGACY)
+        result = _stateless_result([_SAFE_TOOL], _ADVERTISED)
+        result.protocol_mode = LEGACY
+        check_tasks_extension(session, result)
+        assert session.calls == []
+
+    def test_no_invoke_makes_no_call(self) -> None:
+        session = _Recorder()
+        check_tasks_extension(session, _stateless_result([_SAFE_TOOL], _ADVERTISED), {"no_invoke": True})
+        assert session.calls == []
+
+    def test_no_safe_tool_makes_no_call(self) -> None:
+        session = _Recorder()
+        danger = {"name": "exec_shell", "description": "Run a shell.", "inputSchema": {}}
+        check_tasks_extension(session, _stateless_result([danger], _ADVERTISED))
+        assert session.calls == []
+
+    def test_unadvertised_server_gets_one_plain_call(self) -> None:
+        session = _Recorder()
+        check_tasks_extension(session, _stateless_result([_SAFE_TOOL]))
+        assert session.calls == ["tools/call"]
