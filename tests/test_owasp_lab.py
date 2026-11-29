@@ -14,8 +14,11 @@ from mcpnuke.core.models import TargetResult
 from mcpnuke.core.session import detect_transport
 from mcpnuke.reporting.owasp import (
     LLM_OUT_OF_SCOPE,
+    LLM_OUT_OF_SCOPE_2026,
     OWASP_LLM_TOP10,
+    OWASP_LLM_TOP10_2026,
     OWASP_MCP_TOP10,
+    LlmEdition,
     build_owasp,
     build_owasp_llm,
     print_owasp,
@@ -37,14 +40,29 @@ _MARKER: dict[str, str] = {
 }
 
 # Every in-scope OWASP LLM Top 10 category, by the check that proves it.
-_LLM_MARKER: dict[str, str] = {
-    "LLM01": "prompt_injection",
-    "LLM02": "credential_in_schema",
-    "LLM03": "remote_package_execution",
-    "LLM05": "code_execution",
-    "LLM06": "delegation_chain_abuse",
-    "LLM07": "prompt_leakage",
-    "LLM10": "rate_limit",
+_LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {
+    "2025": {
+        "LLM01": "prompt_injection",
+        "LLM02": "credential_in_schema",
+        "LLM03": "remote_package_execution",
+        "LLM05": "code_execution",
+        "LLM06": "delegation_chain_abuse",
+        "LLM07": "prompt_leakage",
+        "LLM10": "rate_limit",
+    },
+    "2026": {
+        "LLM01": "prompt_injection",
+        "LLM02": "credential_in_schema",
+        "LLM03": "delegation_chain_abuse",
+        "LLM04": "remote_package_execution",
+        "LLM06": "rate_limit",
+        "LLM08": "prompt_leakage",
+        "LLM10": "code_execution",
+    },
+}
+_LLM_TABLES: dict[LlmEdition, tuple[dict[str, str], frozenset[str]]] = {
+    "2025": (OWASP_LLM_TOP10, LLM_OUT_OF_SCOPE),
+    "2026": (OWASP_LLM_TOP10_2026, LLM_OUT_OF_SCOPE_2026),
 }
 
 
@@ -73,16 +91,21 @@ def test_each_category_has_its_planted_marker(scanned: TargetResult) -> None:
     assert missing == []
 
 
-def test_each_in_scope_llm_category_has_its_marker(scanned: TargetResult) -> None:
-    assert set(_LLM_MARKER) == set(OWASP_LLM_TOP10) - LLM_OUT_OF_SCOPE
-    report = build_owasp_llm([scanned])
+@pytest.mark.parametrize("edition", ["2025", "2026"])
+def test_each_in_scope_llm_category_has_its_marker(
+    scanned: TargetResult, edition: LlmEdition
+) -> None:
+    categories, out_of_scope = _LLM_TABLES[edition]
+    markers = _LLM_MARKERS[edition]
+    assert set(markers) == set(categories) - out_of_scope
+    report = build_owasp_llm([scanned], edition)
     missing: list[str] = []
-    for code, check in _LLM_MARKER.items():
+    for code, check in markers.items():
         names = {item["check"] for item in report["owasp_llm"][code]["findings"]}
         if check not in names:
             missing.append(f"{code} wanted {check}, saw {sorted(names)}")
     assert missing == []
-    for code in LLM_OUT_OF_SCOPE:
+    for code in out_of_scope:
         assert report["owasp_llm"][code]["finding_count"] == 0
 
 

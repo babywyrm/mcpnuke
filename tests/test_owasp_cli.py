@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from mcpnuke.reporting.owasp import (
-    LLM_OUT_OF_SCOPE,
-    OWASP_LLM_TOP10,
+    LLM_OUT_OF_SCOPE_2026,
+    OWASP_LLM_TOP10_2026,
     OWASP_MCP_TOP10,
 )
 from tests.owasp_lab import start_owasp_lab
@@ -147,14 +147,14 @@ def test_cli_owasp_llm_report(tmp_path: Path) -> None:
 
     assert proc.returncode == 0, proc.stdout + proc.stderr
     plain = re.sub(r"\s+", " ", re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout))
-    assert "OWASP Top 10 for LLM Applications (2025) alignment" in plain
-    for code in OWASP_LLM_TOP10:
+    assert "OWASP Top 10 for LLM Applications (2026) alignment" in plain
+    for code in OWASP_LLM_TOP10_2026:
         assert f"{code} —" in plain
     assert plain.count("model-side: out of scope for an MCP server scan") == 3
 
     buckets = json.loads(report_path.read_text())["owasp_llm"]["owasp_llm"]
     lit = {code for code, block in buckets.items() if block["finding_count"]}
-    assert lit == set(OWASP_LLM_TOP10) - LLM_OUT_OF_SCOPE
+    assert lit == set(OWASP_LLM_TOP10_2026) - LLM_OUT_OF_SCOPE_2026
 
 
 def test_stdio_scan_honors_the_report_flags() -> None:

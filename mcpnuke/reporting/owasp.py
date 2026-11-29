@@ -2,8 +2,8 @@
 
 Maps findings to the canonical OWASP MCP Top 10 (2025) categories via their
 agentic-sec taxonomy_id and renders a per-category alignment summary. The
-OWASP Top 10 for LLM Applications (2025) view is derived from the MCP
-category, with overrides where the LLM list has a sharper fit.
+OWASP Top 10 for LLM Applications view (2025 or 2026 edition) is derived from
+the MCP category, with overrides where the LLM list has a sharper fit.
 
 The vendored lanes.yaml carries an `owasp_mcp` field, but those values mirror
 camazotz scenario numbering (MCP11..MCP32 appear; early entries are sequential
@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from rich.console import Console
 
@@ -85,6 +86,54 @@ TAXONOMY_TO_OWASP_LLM: dict[str, str] = {
 CHECK_TO_OWASP_LLM: dict[str, str] = {
     "prompt_leakage": "LLM07",
 }
+
+LlmEdition = Literal["2025", "2026"]
+LLM_EDITIONS: tuple[LlmEdition, ...] = ("2025", "2026")
+
+# OWASP Top 10 for LLM Applications (2026), in order. Renumbered from 2025;
+# System Prompt Leakage became Hidden Context Exposure.
+OWASP_LLM_TOP10_2026: dict[str, str] = {
+    "LLM01": "Prompt Injection",
+    "LLM02": "Sensitive Information Disclosure",
+    "LLM03": "Excessive Agency",
+    "LLM04": "Supply Chain",
+    "LLM05": "Data and Model Poisoning",
+    "LLM06": "Unbounded Consumption",
+    "LLM07": "Misinformation",
+    "LLM08": "Hidden Context Exposure",
+    "LLM09": "Vector and Embedding Weaknesses",
+    "LLM10": "Improper Output Handling",
+}
+
+LLM_OUT_OF_SCOPE_2026: frozenset[str] = frozenset({"LLM05", "LLM07", "LLM09"})
+
+# The 2025 mapping renumbered. No category changed meaning.
+OWASP_MCP_TO_LLM_2026: dict[str, str | None] = {
+    "MCP01": "LLM02",
+    "MCP02": "LLM03",
+    "MCP03": "LLM01",
+    "MCP04": "LLM04",
+    "MCP05": "LLM10",
+    "MCP06": "LLM01",
+    "MCP07": "LLM03",
+    "MCP08": None,
+    "MCP09": "LLM04",
+    "MCP10": "LLM02",
+}
+
+TAXONOMY_TO_OWASP_LLM_2026: dict[str, str] = {
+    "MCP-T10": "LLM03",  # Hallucination-Driven Destruction
+    "MCP-T27": "LLM06",  # LLM Cost Exhaustion & Misattribution
+    "MCP-T31": "LLM06",  # Budget Tuning
+    "MCP-T51": "LLM06",  # Anonymous Rate-Limit Exhaustion
+    "MCP-T54": "LLM06",  # Unauthenticated Inference Backend Exposure
+}
+
+CHECK_TO_OWASP_LLM_2026: dict[str, str] = {
+    "prompt_leakage": "LLM08",
+}
+
+_MODEL_SIDE: str = "(model-side: out of scope for an MCP server scan)"
 
 # agentic-sec taxonomy_id -> OWASP MCP category. Curated per threat title.
 # MCP09 (Shadow MCP Servers) has no taxonomy ID: a scan cannot know which
@@ -191,13 +240,54 @@ def _category_for(f: Finding) -> str | None:
     return TAXONOMY_TO_OWASP.get(f.taxonomy_id) or CHECK_TO_OWASP.get(f.check)
 
 
-def _llm_category_for(f: Finding) -> str | None:
-    mcp = _category_for(f)
-    return (
-        CHECK_TO_OWASP_LLM.get(f.check)
-        or TAXONOMY_TO_OWASP_LLM.get(f.taxonomy_id)
-        or (OWASP_MCP_TO_LLM[mcp] if mcp else None)
-    )
+@dataclass(frozen=True)
+class _View:
+    """One OWASP list, derived from the MCP category plus overrides."""
+
+    key: str
+    title: str
+    edition: str
+    categories: dict[str, str]
+    from_mcp: dict[str, str | None]
+    by_taxonomy: dict[str, str]
+    by_check: dict[str, str]
+    out_of_scope: frozenset[str]
+    unmapped_reason: str
+    out_of_scope_note: str = _MODEL_SIDE
+
+    def category_for(self, f: Finding) -> str | None:
+        mcp = _category_for(f)
+        return (
+            self.by_check.get(f.check)
+            or self.by_taxonomy.get(f.taxonomy_id)
+            or (self.from_mcp[mcp] if mcp else None)
+        )
+
+
+_LLM_VIEWS: dict[LlmEdition, _View] = {
+    "2025": _View(
+        key="owasp_llm",
+        title="OWASP Top 10 for LLM Applications (2025) alignment",
+        edition="2025",
+        categories=OWASP_LLM_TOP10,
+        from_mcp=OWASP_MCP_TO_LLM,
+        by_taxonomy=TAXONOMY_TO_OWASP_LLM,
+        by_check=CHECK_TO_OWASP_LLM,
+        out_of_scope=LLM_OUT_OF_SCOPE,
+        unmapped_reason="no LLM Top 10 counterpart",
+    ),
+    "2026": _View(
+        key="owasp_llm",
+        title="OWASP Top 10 for LLM Applications (2026) alignment",
+        edition="2026",
+        categories=OWASP_LLM_TOP10_2026,
+        from_mcp=OWASP_MCP_TO_LLM_2026,
+        by_taxonomy=TAXONOMY_TO_OWASP_LLM_2026,
+        by_check=CHECK_TO_OWASP_LLM_2026,
+        out_of_scope=LLM_OUT_OF_SCOPE_2026,
+        unmapped_reason="no LLM Top 10 counterpart",
+    ),
+}
 
 
 def _tally(findings: Iterable[Finding]) -> dict[str, int]:
@@ -263,19 +353,42 @@ def build_owasp(results: list[TargetResult]) -> dict[str, Any]:
     return _build(results, "owasp_mcp", OWASP_MCP_TOP10, _category_for)
 
 
-def build_owasp_llm(results: list[TargetResult]) -> dict[str, Any]:
-    """Group findings by OWASP Top 10 for LLM Applications (2025) category.
-
-    Same shape as build_owasp, keyed "owasp_llm". Each category carries
-    in_scope; out-of-scope ones are model-side and never receive findings.
-    """
-    return _build(
+def _view_report(results: list[TargetResult], view: _View) -> dict[str, Any]:
+    report = _build(
         results,
-        "owasp_llm",
-        OWASP_LLM_TOP10,
-        _llm_category_for,
-        lambda cat: {"in_scope": cat not in LLM_OUT_OF_SCOPE},
+        view.key,
+        view.categories,
+        view.category_for,
+        lambda cat: {"in_scope": cat not in view.out_of_scope},
     )
+    report["edition"] = view.edition
+    return report
+
+
+def _print_view(
+    results: list[TargetResult], view: _View, console: Console | None
+) -> None:
+    _render(
+        _view_report(results, view),
+        view.key,
+        view.categories,
+        view.title,
+        view.unmapped_reason,
+        console,
+        view.out_of_scope_note,
+    )
+
+
+def build_owasp_llm(
+    results: list[TargetResult], edition: LlmEdition = "2026"
+) -> dict[str, Any]:
+    """Group findings by OWASP Top 10 for LLM Applications category.
+
+    Same shape as build_owasp, keyed "owasp_llm", plus "edition". Each
+    category carries in_scope; out-of-scope ones are model-side and never
+    receive findings.
+    """
+    return _view_report(results, _LLM_VIEWS[edition])
 
 
 def print_owasp(results: list[TargetResult], console: Console | None = None) -> None:
@@ -290,16 +403,13 @@ def print_owasp(results: list[TargetResult], console: Console | None = None) -> 
     )
 
 
-def print_owasp_llm(results: list[TargetResult], console: Console | None = None) -> None:
+def print_owasp_llm(
+    results: list[TargetResult],
+    console: Console | None = None,
+    edition: LlmEdition = "2026",
+) -> None:
     """Render the OWASP Top 10 for LLM Applications alignment report."""
-    _render(
-        build_owasp_llm(results),
-        "owasp_llm",
-        OWASP_LLM_TOP10,
-        "OWASP Top 10 for LLM Applications (2025) alignment",
-        "no LLM Top 10 counterpart",
-        console,
-    )
+    _print_view(results, _LLM_VIEWS[edition], console)
 
 
 def _render(
@@ -309,6 +419,7 @@ def _render(
     title: str,
     unmapped_reason: str,
     console: Console | None,
+    out_of_scope_note: str = _MODEL_SIDE,
 ) -> None:
     from mcpnuke.core.constants import SEV_COLOR
 
@@ -332,7 +443,7 @@ def _render(
         else:
             _write(f"\n{cat_id} — {name}")
         if not block.get("in_scope", True):
-            _write("  (model-side: out of scope for an MCP server scan)")
+            _write(f"  {out_of_scope_note}")
             continue
         if count == 0:
             _write("  (no findings fired)")
