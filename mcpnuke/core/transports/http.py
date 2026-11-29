@@ -144,6 +144,8 @@ class HTTPSession:
         self.protocol_mode = protocol_mode
         self._req_id = 0
         self._session_id: str | None = None
+        # The first 429 a call() met. Enumeration under one is incomplete.
+        self.rate_limited: Exception | None = None
         self._headers = headers or {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
         self._client = httpx.Client(
             verify=verify_tls, timeout=timeout, follow_redirects=True,
@@ -227,6 +229,12 @@ class HTTPSession:
                     timeout=timeout or self.timeout,
                 )
                 self._capture_session_id(r.headers)
+                if r.status_code == 429:
+                    # Retrying only deepens the limit.
+                    self.rate_limited = self.rate_limited or ConnectionError(
+                        f"server rate-limited the scan: HTTP 429 on {method}"
+                    )
+                    return None
                 if r.status_code in (200, 202):
                     ct = r.headers.get("content-type", "")
                     if "application/json" in ct:

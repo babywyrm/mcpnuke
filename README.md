@@ -284,7 +284,7 @@ A scan that reports only LOW findings exits `0` under the default threshold.
 |------|---------|
 | **0** | Clean — nothing at or above the `--fail-on` threshold (default: `high`) |
 | **1** | Findings — at least one finding at or above that threshold |
-| **2** | Error — scan did not complete successfully (e.g. unreachable target, bad flags, a check that crashed) |
+| **2** | Error — scan did not complete successfully (e.g. unreachable target, bad flags, a check that crashed, a server that rate-limited enumeration) |
 
 `--fail-on any` exits `1` on any finding at all; `--fail-on none` always exits
 `0`, for informational scans.

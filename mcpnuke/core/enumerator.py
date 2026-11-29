@@ -11,6 +11,7 @@ from mcpnuke.core.models import TargetResult
 from mcpnuke.core.protocol import AUTO, LEGACY, STATELESS
 from mcpnuke.core.terminal import escape
 from mcpnuke.core.transports.base import MCPSessionProtocol
+from mcpnuke.core.transports.http import HTTPSession
 
 DEFAULT_MAX_PAGES: int = 20
 
@@ -279,7 +280,9 @@ def enumerate_server(
     mode = negotiate_protocol(session, result, protocol_mode, verbose=verbose, log=log)
 
     if not mode:
-        if not any(f.check == "init" for f in result.findings):
+        if isinstance(session, HTTPSession) and session.rate_limited:
+            result.note_check_error("init", session.rate_limited)
+        elif not any(f.check == "init" for f in result.findings):
             result.add(
                 "init",
                 "HIGH",
@@ -399,6 +402,8 @@ def enumerate_server(
         for p in result.prompts[:10]:
             _log(f"  [dim]    {p.get('name', '?')}[/dim]")
 
+    if isinstance(session, HTTPSession) and session.rate_limited:
+        result.note_check_error("enumerate", session.rate_limited)
     result.timings["enumerate"] = time.time() - t0
     if verbose:
         _log(f"  [dim]Enumeration done in {result.timings['enumerate']:.1f}s[/dim]")

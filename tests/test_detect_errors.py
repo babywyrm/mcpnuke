@@ -66,18 +66,50 @@ class _RateLimitedMCP(BaseHTTPRequestHandler):
                                          "msg": "Field required", "input": body}]})
 
 
-@pytest.fixture
-def rate_limited_url() -> Iterator[str]:
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _RateLimitedMCP)
+class _LimitedAfterHandshake(_RateLimitedMCP):
+    """Answers the handshake, then trips its limiter on the list calls."""
+
+    def do_POST(self) -> None:
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if body.get("method") == "initialize":
+            self._send(200, {"jsonrpc": "2.0", "id": body["id"], "result": {
+                "protocolVersion": "2025-11-25", "capabilities": {}, "serverInfo": {"name": "t"}}})
+        elif "id" not in body:
+            self._send(202, {})
+        else:
+            self._send(429, {"jsonrpc": "2.0", "id": body["id"],
+                             "error": {"code": -32000, "message": "Rate limit exceeded"}})
+
+
+def _serve(handler: type[BaseHTTPRequestHandler]) -> Iterator[str]:
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_address[1]}"
     httpd.shutdown()
+
+
+@pytest.fixture
+def rate_limited_url() -> Iterator[str]:
+    yield from _serve(_RateLimitedMCP)
+
+
+def test_rate_limited_enumeration_is_an_incomplete_scan() -> None:
+    for url in _serve(_LimitedAfterHandshake):
+        result = scan_target(url + "/mcp", [], timeout=2)
+        assert "429 on tools/list" in result.check_errors["enumerate"]
 
 
 def test_rate_limited_mcp_endpoint_is_still_mcp(rate_limited_url: str) -> None:
     session = detect_transport(rate_limited_url + "/mcp", connect_timeout=2)
     assert isinstance(session, HTTPSession)
     session.close()
+
+
+def test_rate_limited_handshake_is_an_incomplete_scan(rate_limited_url: str) -> None:
+    """A tripped limiter is not a finding: it is a scan that did not happen."""
+    result = scan_target(rate_limited_url + "/mcp", [], timeout=2)
+    assert not [f for f in result.findings if f.check == "init"]
+    assert "429" in result.check_errors["init"]
 
 
 def test_json_rpc_validation_error_is_not_a_tool_server(rate_limited_url: str) -> None:

@@ -13,6 +13,12 @@ All notable changes to this submodule are documented here.
   as real: 84 invented tools and CRITICAL findings for tools that do
   not exist. A JSON-RPC body now proves MCP at any status, and a demand
   for `method` no longer passes as a tool server.
+- **A rate-limited scan says so.** A 429 during the handshake was
+  reported as "No response to MCP initialize" (HIGH), a finding about a
+  server that answered. A 429 during the handshake or enumeration now
+  marks the scan incomplete under `check_errors` and exits `2`, and the
+  session stops retrying into the limit. A 429 a later check provokes,
+  such as `behavioral_rate_limit`'s burst, does not count.
 
 ## [6.22.10] - 2026-11-29
 

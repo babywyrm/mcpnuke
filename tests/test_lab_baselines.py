@@ -147,6 +147,8 @@ def test_live_camazotz_priority_soft_oracle():
     )
     if result.transport == "none":
         pytest.skip(f"Camazotz unreachable at {url}")
+    if "HTTP 429" in str(result.check_errors):
+        pytest.skip("Camazotz rate-limited this scan; ranking needs a complete one")
     assert result.check_errors == {}, f"incomplete scan {result.check_errors}"
 
     actions = rank_priority_actions(result.findings, limit=10)
