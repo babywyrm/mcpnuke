@@ -167,7 +167,9 @@ def _detect_tool_server(
                         except Exception:
                             pass
 
-                    if r.status_code in (400, 403, 422) and (
+                    # A demand for "method" is a JSON-RPC server rejecting
+                    # the probe, not a tool-execute API.
+                    if r.status_code in (400, 403, 422) and '"method"' not in body and (
                         "unknown tool" in body
                         or ("tool" in body and "error" in body)
                         or "invalid tool" in body
@@ -315,8 +317,10 @@ def detect_transport(
                 is_jsonrpc_body
                 or "method" in r.text
             )
+            # A JSON-RPC envelope proves MCP whatever the status: a rate
+            # limiter answers 429 with one.
             if (
-                (r.status_code in (200, 202) and is_jsonrpc_body)
+                (is_jsonrpc_body and r.status_code not in (404, 405))
                 or (r.status_code == 200 and "text/event-stream" in r.headers.get("content-type", ""))
                 or is_jsonrpc_error
             ):

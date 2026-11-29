@@ -4,6 +4,16 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A rate-limited MCP server is no longer scanned as a tool server.**
+  When the server answered initialize with 429, detection fell through
+  to the custom tool-server probe, which read the server's JSON-RPC
+  validation error as a tool API. Every guessed tool name then counted
+  as real: 84 invented tools and CRITICAL findings for tools that do
+  not exist. A JSON-RPC body now proves MCP at any status, and a demand
+  for `method` no longer passes as a tool server.
+
 ## [6.22.10] - 2026-11-29
 
 ### Added
