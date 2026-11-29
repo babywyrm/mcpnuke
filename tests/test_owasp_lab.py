@@ -13,13 +13,16 @@ from mcpnuke.core.enumerator import enumerate_server
 from mcpnuke.core.models import TargetResult
 from mcpnuke.core.session import detect_transport
 from mcpnuke.reporting.owasp import (
+    AGENTIC_OUT_OF_SCOPE,
     LLM_OUT_OF_SCOPE,
     LLM_OUT_OF_SCOPE_2026,
+    OWASP_AGENTIC_TOP10,
     OWASP_LLM_TOP10,
     OWASP_LLM_TOP10_2026,
     OWASP_MCP_TOP10,
     LlmEdition,
     build_owasp,
+    build_owasp_agentic,
     build_owasp_llm,
     print_owasp,
 )
@@ -59,6 +62,16 @@ _LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {
         "LLM08": "prompt_leakage",
         "LLM10": "code_execution",
     },
+}
+_AGENTIC_MARKER: dict[str, str] = {
+    "ASI01": "prompt_injection",
+    "ASI02": "exfil_flow",
+    "ASI03": "delegation_chain_abuse",
+    "ASI04": "remote_package_execution",
+    "ASI05": "code_execution",
+    "ASI06": "cross_tenant_memory_leak",
+    "ASI07": "insecure_agent_comms",
+    "ASI08": "agentic_loop",
 }
 _LLM_TABLES: dict[LlmEdition, tuple[dict[str, str], frozenset[str]]] = {
     "2025": (OWASP_LLM_TOP10, LLM_OUT_OF_SCOPE),
@@ -107,6 +120,19 @@ def test_each_in_scope_llm_category_has_its_marker(
     assert missing == []
     for code in out_of_scope:
         assert report["owasp_llm"][code]["finding_count"] == 0
+
+
+def test_each_in_scope_agentic_category_has_its_marker(scanned: TargetResult) -> None:
+    assert set(_AGENTIC_MARKER) == set(OWASP_AGENTIC_TOP10) - AGENTIC_OUT_OF_SCOPE
+    report = build_owasp_agentic([scanned])
+    missing: list[str] = []
+    for code, check in _AGENTIC_MARKER.items():
+        names = {item["check"] for item in report["owasp_agentic"][code]["findings"]}
+        if check not in names:
+            missing.append(f"{code} wanted {check}, saw {sorted(names)}")
+    assert missing == []
+    for code in AGENTIC_OUT_OF_SCOPE:
+        assert report["owasp_agentic"][code]["finding_count"] == 0
 
 
 def test_the_planted_secret_is_the_documented_example(scanned: TargetResult) -> None:

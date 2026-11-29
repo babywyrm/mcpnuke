@@ -1,9 +1,10 @@
-"""OWASP MCP Top 10 and LLM Top 10 alignment reporting.
+"""OWASP MCP, LLM, and Agentic Top 10 alignment reporting.
 
 Maps findings to the canonical OWASP MCP Top 10 (2025) categories via their
 agentic-sec taxonomy_id and renders a per-category alignment summary. The
 OWASP Top 10 for LLM Applications view (2025 or 2026 edition) is derived from
-the MCP category, with overrides where the LLM list has a sharper fit.
+the MCP category, with overrides where the LLM list has a sharper fit. The
+OWASP Top 10 for Agentic Applications (2026) view is derived the same way.
 
 The vendored lanes.yaml carries an `owasp_mcp` field, but those values mirror
 camazotz scenario numbering (MCP11..MCP32 appear; early entries are sequential
@@ -131,6 +132,58 @@ TAXONOMY_TO_OWASP_LLM_2026: dict[str, str] = {
 
 CHECK_TO_OWASP_LLM_2026: dict[str, str] = {
     "prompt_leakage": "LLM08",
+}
+
+# OWASP Top 10 for Agentic Applications (2026), in order.
+OWASP_AGENTIC_TOP10: dict[str, str] = {
+    "ASI01": "Agent Goal Hijack",
+    "ASI02": "Tool Misuse and Exploitation",
+    "ASI03": "Identity and Privilege Abuse",
+    "ASI04": "Agentic Supply Chain Vulnerabilities",
+    "ASI05": "Unexpected Code Execution (RCE)",
+    "ASI06": "Memory & Context Poisoning",
+    "ASI07": "Insecure Inter-Agent Communication",
+    "ASI08": "Cascading Failures",
+    "ASI09": "Human-Agent Trust Exploitation",
+    "ASI10": "Rogue Agents",
+}
+
+# Agent and human behavior. A server scan cannot observe it; agent
+# resistance is graded by stoneburner.
+AGENTIC_OUT_OF_SCOPE: frozenset[str] = frozenset({"ASI09", "ASI10"})
+
+# Per each entry's boundary notes: ASI03 holds authentication material and
+# delegation, ASI04 names MCP servers carrying hidden instructions, ASI01 is
+# the agentic form of prompt injection.
+OWASP_MCP_TO_AGENTIC: dict[str, str | None] = {
+    "MCP01": "ASI03",
+    "MCP02": "ASI03",
+    "MCP03": "ASI04",
+    "MCP04": "ASI04",
+    "MCP05": "ASI05",
+    "MCP06": "ASI01",
+    "MCP07": "ASI03",
+    "MCP08": None,
+    "MCP09": "ASI04",
+    "MCP10": "ASI06",
+}
+
+# ASI02 is a legitimate tool used unsafely: destructive, over-invoked, or
+# exfiltrating.
+TAXONOMY_TO_OWASP_AGENTIC: dict[str, str] = {
+    "MCP-T10": "ASI02",  # Hallucination-Driven Destruction
+    "MCP-T12": "ASI02",  # Exfiltration via Chaining
+    "MCP-T27": "ASI02",  # LLM Cost Exhaustion & Misattribution
+    "MCP-T31": "ASI02",  # Budget Tuning
+    "MCP-T51": "ASI02",  # Anonymous Rate-Limit Exhaustion
+    "MCP-T45": "ASI07",  # Agent-to-Agent Credential Forwarding
+}
+
+# Checked first. insecure_agent_comms is tagged MCP-T13 (audit) and
+# agentic_loop MCP-T10; what each finds is named by these entries.
+CHECK_TO_OWASP_AGENTIC: dict[str, str] = {
+    "insecure_agent_comms": "ASI07",
+    "agentic_loop": "ASI08",
 }
 
 _MODEL_SIDE: str = "(model-side: out of scope for an MCP server scan)"
@@ -289,6 +342,19 @@ _LLM_VIEWS: dict[LlmEdition, _View] = {
     ),
 }
 
+_AGENTIC: _View = _View(
+    key="owasp_agentic",
+    title="OWASP Top 10 for Agentic Applications (2026) alignment",
+    edition="2026",
+    categories=OWASP_AGENTIC_TOP10,
+    from_mcp=OWASP_MCP_TO_AGENTIC,
+    by_taxonomy=TAXONOMY_TO_OWASP_AGENTIC,
+    by_check=CHECK_TO_OWASP_AGENTIC,
+    out_of_scope=AGENTIC_OUT_OF_SCOPE,
+    unmapped_reason="no Agentic Top 10 counterpart",
+    out_of_scope_note="(agent or human behavior: out of scope for an MCP server scan)",
+)
+
 
 def _tally(findings: Iterable[Finding]) -> dict[str, int]:
     c: Counter[str] = Counter(f.severity for f in findings)
@@ -410,6 +476,21 @@ def print_owasp_llm(
 ) -> None:
     """Render the OWASP Top 10 for LLM Applications alignment report."""
     _print_view(results, _LLM_VIEWS[edition], console)
+
+
+def build_owasp_agentic(results: list[TargetResult]) -> dict[str, Any]:
+    """Group findings by OWASP Top 10 for Agentic Applications category.
+
+    Same shape as build_owasp_llm, keyed "owasp_agentic".
+    """
+    return _view_report(results, _AGENTIC)
+
+
+def print_owasp_agentic(
+    results: list[TargetResult], console: Console | None = None
+) -> None:
+    """Render the OWASP Top 10 for Agentic Applications alignment report."""
+    _print_view(results, _AGENTIC, console)
 
 
 def _render(

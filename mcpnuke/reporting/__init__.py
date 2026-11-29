@@ -16,8 +16,10 @@ from mcpnuke.reporting.coverage_report import (  # noqa: F401
 from mcpnuke.reporting.json_out import write_json  # noqa: F401
 from mcpnuke.reporting.owasp import (  # noqa: F401
     build_owasp,
+    build_owasp_agentic,
     build_owasp_llm,
     print_owasp,
+    print_owasp_agentic,
     print_owasp_llm,
 )
 from mcpnuke.reporting.sarif import build_sarif, write_sarif  # noqa: F401
@@ -33,6 +35,8 @@ __all__ = [
     "print_owasp",
     "build_owasp_llm",
     "print_owasp_llm",
+    "build_owasp_agentic",
+    "print_owasp_agentic",
     "LANE_NAMES",
     "LANE_SLUGS",
     "fetch_lane_taxonomy",
