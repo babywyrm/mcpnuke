@@ -20,6 +20,12 @@ All notable changes to this submodule are documented here.
   Leakage became LLM08 Hidden Context Exposure. Reports name their
   edition, and `--json` carries `"edition"`. `--owasp-llm-edition 2025`
   restores the earlier numbering.
+- **`insecure_agent_comms` is tagged MCP-T05, not MCP-T13.** Unsigned
+  agent-to-agent messaging is cross-tool context poisoning; MCP-T13 is
+  audit log evasion. Its findings move from OWASP MCP08 to MCP10, and
+  MCP08 now reports no findings, which is true: no check observes a
+  server's audit trail. In the Agentic view it stays ASI07. Taxonomy
+  coverage is 53 of 57 IDs; MCP-T13 is uncovered.
 
 ## [6.22.11] - 2026-11-29
 

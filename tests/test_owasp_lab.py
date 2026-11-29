@@ -1,4 +1,5 @@
-"""A static scan of the in-repo lab lights every OWASP MCP Top 10 bucket.
+"""A static scan of the in-repo lab lights every OWASP MCP Top 10 bucket
+the scanner can observe.
 
 The marker is the check that proves the planted signal, not whichever
 other finding happened to land in the same bucket.
@@ -37,10 +38,13 @@ _MARKER: dict[str, str] = {
     "MCP05": "code_execution",
     "MCP06": "prompt_injection",
     "MCP07": "auth",
-    "MCP08": "insecure_agent_comms",
     "MCP09": "shadow_mcp_server",
     "MCP10": "cross_tenant_memory_leak",
 }
+
+# Lack of Audit and Telemetry. No check observes a server's logging, so
+# the report must show the gap rather than borrow a finding.
+_UNOBSERVED: frozenset[str] = frozenset({"MCP08"})
 
 # Every in-scope OWASP LLM Top 10 category, by the check that proves it.
 _LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {
@@ -94,8 +98,10 @@ def scanned() -> TargetResult:
 
 
 def test_each_category_has_its_planted_marker(scanned: TargetResult) -> None:
-    assert set(_MARKER) == set(OWASP_MCP_TOP10)
+    assert set(_MARKER) == set(OWASP_MCP_TOP10) - _UNOBSERVED
     report = build_owasp([scanned])
+    for code in _UNOBSERVED:
+        assert report["owasp_mcp"][code]["finding_count"] == 0
     missing: list[str] = []
     for code, check in _MARKER.items():
         names = {item["check"] for item in report["owasp_mcp"][code]["findings"]}
@@ -167,6 +173,6 @@ def test_lab_schemas_do_not_pad_the_buckets(scanned: TargetResult) -> None:
 def test_owasp_report_prints_every_category(scanned: TargetResult, capsys: pytest.CaptureFixture[str]) -> None:
     print_owasp([scanned])
     printed = capsys.readouterr().out
-    assert "(no findings fired)" not in printed
+    assert printed.count("(no findings fired)") == len(_UNOBSERVED)
     for code, name in OWASP_MCP_TOP10.items():
         assert f"{code} — {name}" in printed

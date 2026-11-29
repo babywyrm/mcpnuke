@@ -3,8 +3,9 @@ plus the two in-scope OWASP LLM Top 10 categories (LLM07 System Prompt
 Leakage, LLM10 Unbounded Consumption) that no MCP marker reaches.
 
 MCP07 is the missing credential on initialize, not a tool. MCP09 names a
-second endpoint and does not start one. MCP08 is the curated MCP-T13
-mapping: the planted tool is unsigned agent messaging. Nothing here
+second endpoint and does not start one. MCP08 has no marker: no check
+observes a server's audit trail. The unsigned agent-messaging tool is the
+Agentic ASI07 marker. Nothing here
 executes a command. The key in show_token is the documented AWS example
 key, already in the credential corpus.
 

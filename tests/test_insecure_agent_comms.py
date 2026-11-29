@@ -1,4 +1,4 @@
-"""Tests for insecure_agent_comms check (MCP-T13)."""
+"""Tests for insecure_agent_comms check (MCP-T05)."""
 
 from mcpnuke.checks.insecure_agent_comms import check_insecure_agent_comms
 
@@ -25,7 +25,7 @@ def test_agent_message_tool_name_high(result_with_tools):
     assert len(hits) == 1
     assert hits[0].severity == "HIGH"
     assert "send_message" in hits[0].title
-    assert hits[0].taxonomy_id == "MCP-T13"
+    assert hits[0].taxonomy_id == "MCP-T05"
 
 
 def test_agent_keyword_in_description_high(result_with_tools):

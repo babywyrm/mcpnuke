@@ -27,7 +27,7 @@ from mcpnuke.reporting.owasp import (
     OWASP_MCP_TOP10,
 )
 from tests.owasp_lab import start_owasp_lab
-from tests.test_owasp_lab import _MARKER
+from tests.test_owasp_lab import _MARKER, _UNOBSERVED
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -43,7 +43,7 @@ def _alignment_markdown(buckets: dict[str, Any]) -> str:
     for code, name in OWASP_MCP_TOP10.items():
         block = buckets[code]
         lines.append(
-            f"| {code} {name} | {block['finding_count']} | {_MARKER[code]} |"
+            f"| {code} {name} | {block['finding_count']} | {_MARKER.get(code, 'none')} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -62,8 +62,8 @@ def _publish_alignment(text: str) -> None:
 
 def test_alignment_markdown_names_every_marker(tmp_path: Path, monkeypatch) -> None:
     buckets = {
-        code: {"finding_count": 1, "findings": [{"check": check}]}
-        for code, check in _MARKER.items()
+        code: {"finding_count": int(code in _MARKER), "findings": []}
+        for code in OWASP_MCP_TOP10
     }
     text = _alignment_markdown(buckets)
     dest = tmp_path / "summary.md"
@@ -109,7 +109,7 @@ def test_cli_owasp_report_lights_every_category(tmp_path: Path) -> None:
     plain = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout)
     plain = re.sub(r"\s+", " ", plain)
     assert "OWASP MCP Top 10 alignment" in plain
-    assert "(no findings fired)" not in plain
+    assert plain.count("(no findings fired)") == len(_UNOBSERVED)
     for code in OWASP_MCP_TOP10:
         assert f"{code} —" in plain
 
@@ -117,7 +117,7 @@ def test_cli_owasp_report_lights_every_category(tmp_path: Path) -> None:
     buckets = report["owasp_mcp"]["owasp_mcp"]
     missing = [
         f"{code} wanted {_MARKER[code]}"
-        for code in OWASP_MCP_TOP10
+        for code in _MARKER
         if _MARKER[code] not in {item["check"] for item in buckets[code]["findings"]}
     ]
     assert missing == []

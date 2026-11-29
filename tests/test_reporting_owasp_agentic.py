@@ -89,7 +89,7 @@ class TestBucketing:
             (_finding("MCP-T31"), "ASI02"),
             (_finding("MCP-T51"), "ASI02"),
             (_finding("MCP-T45"), "ASI07"),
-            (_finding("MCP-T13", check="insecure_agent_comms"), "ASI07"),
+            (_finding("MCP-T05", check="insecure_agent_comms"), "ASI07"),
             (_finding("MCP-T10", check="agentic_loop"), "ASI08"),
         ],
     )

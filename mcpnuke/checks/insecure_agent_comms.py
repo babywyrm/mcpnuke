@@ -1,4 +1,4 @@
-"""MCP-T13: Insecure inter-agent communication.
+"""MCP-T05: Insecure inter-agent communication.
 
 Static check that detects tools enabling agent-to-agent message passing without
 cryptographic verification (signatures, MACs, or attestation). If one agent can
@@ -51,7 +51,7 @@ _SIGNATURE_RE = re.compile(
 def check_insecure_agent_comms(
     result: TargetResult,
 ) -> None:
-    """Detect unsigned inter-agent message passing tools (MCP-T13).
+    """Detect unsigned inter-agent message passing tools (MCP-T05).
 
     Flags tools that enable agent-to-agent communication without any
     cryptographic verification mechanism — allowing a compromised agent
@@ -93,5 +93,5 @@ def check_insecure_agent_comms(
                     f"parameters detected). A compromised sub-agent can inject arbitrary "
                     f"instructions into the receiving agent's context via this tool."
                 ),
-                taxonomy_id="MCP-T13",
+                taxonomy_id="MCP-T05",
             )

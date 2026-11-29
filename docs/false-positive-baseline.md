@@ -8,7 +8,7 @@ hardened reference target in `tests/reference_target/`. It runs in default CI â€
 no Docker, no external lab, no environment gate.
 
 The positive fixture is `tests/owasp_lab`: one planted marker per OWASP
-MCP Top 10 category. Those markers stay out of this server.
+MCP Top 10 category the scanner can observe. Those markers stay out of this server.
 
 The same fixture is measured over **two transports**, because for a while it
 was measured over one:

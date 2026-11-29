@@ -251,7 +251,8 @@ Applications (2026). Human-agent trust exploitation and rogue agents are
 agent and human behavior, marked out of scope the same way.
 `--coverage-report` intersects them with a live camazotz lane corpus.
 `tests/owasp_lab` is the positive fixture for that report, one planted
-marker per category. `tests/reference_target` is the quiet server, and
+marker per category the scanner can observe; MCP08 (audit and telemetry)
+has none. `tests/reference_target` is the quiet server, and
 those markers stay out of it.
 
 Full tables and reporting guide: **[docs/lanes.md](docs/lanes.md)**.

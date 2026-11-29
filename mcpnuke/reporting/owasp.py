@@ -179,8 +179,9 @@ TAXONOMY_TO_OWASP_AGENTIC: dict[str, str] = {
     "MCP-T45": "ASI07",  # Agent-to-Agent Credential Forwarding
 }
 
-# Checked first. insecure_agent_comms is tagged MCP-T13 (audit) and
-# agentic_loop MCP-T10; what each finds is named by these entries.
+# Checked first. insecure_agent_comms is tagged MCP-T05 (context
+# poisoning) and agentic_loop MCP-T10; what each finds is named by these
+# entries.
 CHECK_TO_OWASP_AGENTIC: dict[str, str] = {
     "insecure_agent_comms": "ASI07",
     "agentic_loop": "ASI08",

@@ -48,7 +48,7 @@ bearer on `/scans`. `/health` stays open.
 | AI-augmented analysis (Claude + Ollama) | **Strong** — 4-phase analysis, ensemble consensus; Phase 4 chain replay, cross-server steps, and trust sets as of 6.21.0 |
 | Transport security (JWT, DPoP, SSE) | **Strong** — 8 JWT, 3 DPoP, 1 SSE |
 | Lane coverage (5 identity lanes) | **All 5 represented** |
-| Taxonomy coverage | **54/57 IDs (95%)** — Tier 1 complete, see gap map below |
+| Taxonomy coverage | **53/57 IDs (93%)** — Tier 1 complete but MCP-T13, see gap map below |
 | MCP spec surface (2026-08-22 roadmap) | **Mapped** — Speak/Scan/Ready in [docs/spec-surface.md](docs/spec-surface.md) |
 | CI integration (SARIF, --fail-on) | **Done** |
 | Actionable reporting (priority actions, fix/verify, policy, `--owasp`) | **Done** — see below |
@@ -104,7 +104,7 @@ fit for that ID.
 | ✅ **MCP-T08** | Supply Chain via Content | `remote_package_exec.py` |
 | ✅ **MCP-T10** | Hallucination-Driven Destruction | `agentic_loop.py` |
 | ✅ **MCP-T11** | Cross-Tenant Memory Leak | `taxonomy_coverage.py` (`cross_tenant_memory_leak`) |
-| ✅ **MCP-T13** | Audit Log Evasion | `insecure_agent_comms.py` |
+| **MCP-T13** | Audit Log Evasion | Uncovered. `insecure_agent_comms.py` carried it until it was retagged MCP-T05 |
 | ✅ **MCP-T15** | Error Information Disclosure | `model_routing.py` |
 
 ### Tier 2 audit results (T16–T32 mapping, 2026-06-28)
