@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import secrets
+import uuid
 from collections.abc import Iterator
 
 import httpx
 import pytest
 
+from mcpnuke.checks.tasks_extension import _guessable_reason
 from tests.owasp_lab import start_owasp_lab
 from tests.owasp_lab.server import OwaspLab
 from tests.reference_target import start_reference_server
@@ -88,3 +91,32 @@ class TestReferenceTargetTasks:
 
     def test_tasks_list_is_not_served(self, reference: ReferenceServer) -> None:
         assert "error" in _authed(reference, "tasks/list", {}).json()
+
+
+class TestGuessableReason:
+    @pytest.mark.parametrize(
+        ("ids", "phrase"),
+        [
+            (["1", "2"], "all digits"),
+            (["task-1", "task-2"], "shorter than 16"),
+            (["6fa459ea-ee8a-11ca-8e3c-0242ac130003"], "UUIDv1"),
+            (["job-1764300000123-abcdef"], "Unix timestamp"),
+            (["task-000000000000041", "task-000000000000042"], "trailing number"),
+        ],
+    )
+    def test_flags_guessable_ids(self, ids: list[str], phrase: str) -> None:
+        assert phrase in _guessable_reason(ids)
+
+    def test_random_tokens_pass(self) -> None:
+        assert _guessable_reason([secrets.token_urlsafe(24), secrets.token_urlsafe(24)]) == ""
+
+    def test_uuid4_passes(self) -> None:
+        assert _guessable_reason([str(uuid.uuid4()), str(uuid.uuid4())]) == ""
+
+    def test_digit_run_inside_hex_is_not_a_timestamp(self) -> None:
+        """About 1 in 2,500 random UUIDv4s holds a 10-digit run between hex
+        letters. Only a run standing alone between delimiters is a timestamp."""
+        assert _guessable_reason(["0b1f6c3e-8d2a-4f5b-9c7e-1764300000ab"]) == ""
+
+    def test_no_ids_pass(self) -> None:
+        assert _guessable_reason([]) == ""
