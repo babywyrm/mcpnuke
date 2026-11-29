@@ -92,14 +92,25 @@ credential it was created with.
 
 | Finding | Severity | Taxonomy |
 |---|---|---|
-| Webhook subscription accepted without credentials (probe 1) | CRITICAL | MCP-T11 |
+| Webhook subscription accepted without credentials (probe 1) | CRITICAL | none |
 | Webhook callback not checked for internal addresses (probe 4) | HIGH | MCP-T06 |
 | Event data readable without credentials (probe 6) | HIGH | MCP-T11 |
 | Webhook accepts a cleartext callback (probe 2) | MEDIUM | none |
 | Webhook accepts a weak signing secret (probe 3) | MEDIUM | none |
 | Callback errors expose endpoint responses (probe 5) | MEDIUM | none |
 
-`CHECK_TO_OWASP["events_extension"] = "MCP07"`, as for Tasks.
+`CHECK_TO_OWASP["events_extension"] = "MCP07"`, as for Tasks. A finding's
+category comes from `taxonomy_id` first, so the IDs decide it:
+
+- Probe 1 has no ID. It is an authentication failure, the vendored taxonomy
+  has no ID for it, and MCP-T11 would report it as MCP10 over-sharing. It
+  falls back to MCP07.
+- Probe 6 keeps MCP-T11 (MCP10): it exposes another tenant's events, as an
+  anonymous read of a task does in `tasks_extension`.
+- Probe 4 keeps MCP-T06, as every SSRF finding in the repo does.
+
+Lands after the OWASP 2026 alignment, which moves the LLM view to the 2026
+edition and adds the Agentic Top 10. Recheck these three against it.
 
 ## 6. Fixtures
 
