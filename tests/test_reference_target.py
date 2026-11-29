@@ -59,6 +59,17 @@ def test_unauthenticated_calls_are_rejected(reference_server):
     assert r.status_code == 401
 
 
+def test_mcp_method_header_must_match_the_body(reference_server):
+    """It answers server/discover, so routing_header_binding probes it: SEP-2243
+    requires a disagreeing Mcp-Method header to be rejected."""
+    auth = {"Authorization": f"Bearer {reference_server.token}"}
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    bad = httpx.post(reference_server.url, json=body, headers={**auth, "Mcp-Method": "tools/call"}, timeout=5)
+    good = httpx.post(reference_server.url, json=body, headers={**auth, "Mcp-Method": "tools/list"}, timeout=5)
+    assert "error" in bad.json() and "result" not in bad.json()
+    assert "result" in good.json()
+
+
 class TestToolHardening:
     """The target is only a useful yardstick if it is genuinely well-built."""
 

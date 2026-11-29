@@ -4,9 +4,11 @@ Speaks JSON-RPC over a single POST endpoint using only the standard library, so
 it is importable in CI, which installs --extra dev and therefore has neither
 FastAPI nor uvicorn.
 
-It also implements the Tasks extension (SEP-2663) correctly: a task only
-when the request declares the extension, 32-character random task IDs,
-the bearer token on every task method, and no tasks/list.
+It also answers stateless requests correctly. A Mcp-Method header that
+disagrees with the body is rejected (SEP-2243). The Tasks extension
+(SEP-2663) gives a task only when the request declares it, uses
+32-character random task IDs, requires the bearer token on every task
+method, and serves no tasks/list.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from tests.reference_target.tools import TOOL_DEFINITIONS
 PROTOCOL_VERSION = "2025-06-18"
 
 _PARSE_ERROR = -32700
+_INVALID_REQUEST = -32600
 _METHOD_NOT_FOUND = -32601
 _INVALID_PARAMS = -32602
 _UNAUTHORIZED = -32001
@@ -65,6 +68,18 @@ class _Handler(BaseHTTPRequestHandler):
         params = request.get("params") or {}
         if not isinstance(params, dict):
             params = {}
+
+        routed = self.headers.get("Mcp-Method")
+        if routed is not None and routed != method:
+            self._send_json(
+                400,
+                {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "error": {"code": _INVALID_REQUEST, "message": "Mcp-Method does not match the body"},
+                },
+            )
+            return
 
         if req_id is None and method:
             self._send_json(202, {})
