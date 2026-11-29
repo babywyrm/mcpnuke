@@ -4,6 +4,16 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`tasks_extension` checks the SEP-2663 Tasks extension.** Task IDs
+  can act as bearer handles, and the spec requires auth on every task
+  request. On a 2026-07-28 server that advertises the extension, the
+  check creates its own tasks on one tool the `--safe-mode` classifier
+  passes. Task methods that answer without the scan's credential are
+  CRITICAL; guessable IDs are HIGH. A live `tasks/list` or an
+  unsolicited task is MEDIUM. Every task it creates is cancelled.
+
 ### Fixed
 
 - **Authenticated stateless scans no longer report anonymous discover.**

@@ -1,6 +1,9 @@
 # Tasks Extension (SEP-2663) Check — Design
 
-Date: 2026-11-22. Status: approved design, not implemented.
+Date: 2026-11-22. Status: implemented, unreleased. The owasp_lab gives a
+task on every stateless `tools/call` rather than on one tool, and the
+reference target adds Tasks to its existing tools, so neither catalog
+changed.
 
 ## 1. Problem
 

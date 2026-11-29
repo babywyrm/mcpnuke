@@ -43,7 +43,7 @@ The 2026-07-28 gaps that were Ready without guessing a SEP:
 - RFC 9728 protected resource metadata + CIMD advertisement —
   `protected_resource_metadata`. Silent when the document is absent. **Done.**
 
-ETags, Tasks, HTTP-over-stdio, and WIF stay Wait. See [Later, with zero regressions](#later-with-zero-regressions).
+ETags, HTTP-over-stdio, and WIF stay Wait. See [Later, with zero regressions](#later-with-zero-regressions).
 
 ## Spoken and scanned
 
@@ -66,7 +66,7 @@ Work that runs for minutes, servers that push, a way to steer mid-flight. The ro
 
 | Deliverable | Speak | Scan | Ready | Notes |
 |-------------|-------|------|-------|-------|
-| Tasks extension (SEP-2663), toward core | No | No | Wait | No `tasks/get`, `tasks/update`, `tasks/cancel`. `agentic_loop` is unbounded *tool recursion*, not a task handle. |
+| Tasks extension (SEP-2663), toward core | No | Yes | **Done** | `tasks_extension` creates its own tasks on one safe tool: guessable IDs, task methods without credentials, live `tasks/list`, unsolicited tasks. Task requests carry `Mcp-Name: <taskId>`. mcpnuke does not poll tasks for other checks: a tool that only runs as a task still returns `-32021` to them. |
 | `subscriptions/listen` | No | No | Wait | |
 | Progress notifications | Ignored | No | Wait | `notification_abuse` explicitly skips `notifications/*`. |
 | Server-initiated event channels / webhooks | No | No | Wait | Protocol push, not a tool argument. Adjacent: `webhook_persistence`. |

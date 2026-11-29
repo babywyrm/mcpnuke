@@ -1,7 +1,7 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-104 checks in total: 80 in the check inventory in `mcpnuke/checks/__init__.py`,
+105 checks in total: 81 in the check inventory in `mcpnuke/checks/__init__.py`,
 plus the 24 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
@@ -194,6 +194,7 @@ back. All of them are skipped by `--no-invoke`.
 | `response_credentials` | CRITICAL | Credentials (API keys, passwords, private keys, connection strings) in tool responses |
 | `protocol_robustness` | MEDIUM | Server answers an unknown JSON-RPC method with success instead of `-32601`, or returns a result for `tools/call` with no params |
 | `routing_header_binding` | MEDIUM | A 2026-07-28 (stateless, `server/discover`) HTTP server returned a JSON-RPC result for `tools/list` tagged `Mcp-Method: tools/call`. SEP-2243 requires that disagreement to be rejected so a gateway routing on the header cannot desync from the body. Silent on legacy, stdio, and the tools/list-only AUTO fallback. |
+| `tasks_extension` | CRITICAL–MEDIUM | A 2026-07-28 server that advertises the Tasks extension (SEP-2663). Task methods that answer with the scan's credential removed are CRITICAL; guessable task IDs (all digits, short, UUIDv1, timestamped, or one counter step apart) are HIGH, both MCP-T11. A live `tasks/list`, or a task returned to a client that did not declare the extension, is MEDIUM. Calls one tool the `--safe-mode` classifier passes, at most three times, and cancels every task it creates. The credential probe needs an HTTP transport and a scan that carried a token. Silent on legacy. |
 | `ssrf_probe` | CRITICAL–MEDIUM | Sends IMDS and loopback URLs through URL-shaped parameters. Cloud metadata content in the response is CRITICAL; an internal-service indicator absent from the safe-URL baseline is HIGH; a large response-size differential, or a fetching tool that merely exposes URL parameters, is MEDIUM. MCP-T06 |
 | `config_dump` | CRITICAL–MEDIUM | Internal configuration, service topology or secret paths in tool output. Severity is the strongest infrastructure-leak pattern matched, floored at MEDIUM |
 | `behavioral_rate_limit` | MEDIUM | Rapid-fire identical calls that all succeed — no throttling in the request path. Fires on stdio (an agent loop can hammer a local server). MCP-T27 |

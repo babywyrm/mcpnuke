@@ -89,6 +89,7 @@ from mcpnuke.checks.shadow_mcp_server import check_shadow_mcp_server
 from mcpnuke.checks.shell_injection import check_shell_injection
 from mcpnuke.checks.ssrf_probe import check_ssrf_probe
 from mcpnuke.checks.supply_chain import check_supply_chain
+from mcpnuke.checks.tasks_extension import check_tasks_extension
 from mcpnuke.checks.taxonomy_coverage import (
     check_agent_http_bypass,
     check_agent_llm_function_context_leak,
@@ -255,6 +256,7 @@ _LIGHT_BEHAVIORAL_CHECK_NAMES: tuple[str, ...] = (
     "indirect_injection",
     "protocol_robustness",
     "routing_header_binding",
+    "tasks_extension",
 )
 
 _TRANSPORT_CHECK_NAMES: tuple[str, ...] = ("sse_security",)
@@ -618,6 +620,7 @@ def run_all_checks(
         _run("indirect_injection", check_indirect_injection, session, result, probe_opts=opts)
         _run("protocol_robustness", check_protocol_robustness, session, result)
         _run("routing_header_binding", check_routing_header_binding, session, result)
+        _run("tasks_extension", check_tasks_extension, session, result, probe_opts=opts)
 
         # ── Deep behavioral probes (invoke tools, analyze responses) ───
         if verbose:

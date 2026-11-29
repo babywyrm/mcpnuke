@@ -281,6 +281,7 @@ class TestFastModeCatalog:
         monkeypatch.setattr("mcpnuke.checks.check_indirect_injection", _probe)
         monkeypatch.setattr("mcpnuke.checks.check_protocol_robustness", lambda s, r: _probe(s, r))
         monkeypatch.setattr("mcpnuke.checks.check_routing_header_binding", lambda s, r: _probe(s, r))
+        monkeypatch.setattr("mcpnuke.checks.check_tasks_extension", _probe)
         monkeypatch.setattr(
             "mcpnuke.checks._build_deep_checks",
             lambda *args, **kwargs: ([], set()),
