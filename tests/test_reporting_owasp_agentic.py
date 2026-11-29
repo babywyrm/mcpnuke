@@ -83,6 +83,7 @@ class TestBucketing:
     @pytest.mark.parametrize(
         ("finding", "expected"),
         [
+            (_finding("MCP-T06"), "ASI02"),  # SSRF is not code execution
             (_finding("MCP-T10"), "ASI02"),
             (_finding("MCP-T12"), "ASI02"),
             (_finding("MCP-T27"), "ASI02"),

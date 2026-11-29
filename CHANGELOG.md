@@ -9,7 +9,8 @@ All notable changes to this submodule are documented here.
 - **`--owasp-agentic`.** Findings mapped onto the OWASP Top 10 for
   Agentic Applications (2026), in the terminal and as `owasp_agentic` in
   `--json`. Once a model acts through tools, the LLM list hands the risk
-  to this one. ASI09 and ASI10 describe agent and human behavior, which a
+  to this one. SSRF findings land in ASI02 Tool Misuse, not ASI05 code
+  execution. ASI09 and ASI10 describe agent and human behavior, which a
   server scan cannot observe, and are marked out of scope.
 
 ### Changed

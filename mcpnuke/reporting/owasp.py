@@ -168,9 +168,11 @@ OWASP_MCP_TO_AGENTIC: dict[str, str | None] = {
     "MCP10": "ASI06",
 }
 
-# ASI02 is a legitimate tool used unsafely: destructive, over-invoked, or
-# exfiltrating.
+# ASI02 is a legitimate tool used unsafely: destructive, over-invoked,
+# exfiltrating, or aimed at internal addresses. SSRF runs no code, so
+# MCP-T06 is not ASI05.
 TAXONOMY_TO_OWASP_AGENTIC: dict[str, str] = {
+    "MCP-T06": "ASI02",  # SSRF via Tool
     "MCP-T10": "ASI02",  # Hallucination-Driven Destruction
     "MCP-T12": "ASI02",  # Exfiltration via Chaining
     "MCP-T27": "ASI02",  # LLM Cost Exhaustion & Misattribution

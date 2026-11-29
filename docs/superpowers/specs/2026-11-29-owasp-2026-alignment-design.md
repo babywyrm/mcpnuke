@@ -103,9 +103,11 @@ prompt injection.
 
 Overrides:
 
-- Taxonomy to ASI02 Tool Misuse and Exploitation: MCP-T10, MCP-T12,
-  MCP-T27, MCP-T31, MCP-T51. ASI02 is a legitimate tool used unsafely:
-  destructive, over-invoked, or exfiltrating.
+- Taxonomy to ASI02 Tool Misuse and Exploitation: MCP-T06, MCP-T10,
+  MCP-T12, MCP-T27, MCP-T31, MCP-T51. ASI02 is a legitimate tool used
+  unsafely: destructive, over-invoked, exfiltrating, or aimed at internal
+  addresses. MCP-T06 was added after the Events A recheck: SSRF runs no
+  code, so ASI05 did not fit.
 - Taxonomy MCP-T45 (agent-to-agent credential forwarding) to ASI07.
 - Check `insecure_agent_comms` to ASI07 Insecure Inter-Agent Communication.
 - Check `agentic_loop` to ASI08 Cascading Failures. Check names are applied
