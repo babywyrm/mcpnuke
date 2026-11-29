@@ -11,6 +11,9 @@ All notable changes to this submodule are documented here.
   `server/discover` answered, even when the scan sent a token. It told
   operators their access control was broken when it was working. It now
   fires only on a scan that carried no credential.
+- **Task requests carry `Mcp-Name`.** SEP-2663 requires it to equal
+  `params.taskId` on `tasks/get`, `tasks/update`, and `tasks/cancel`,
+  so a load balancer can reach the instance holding the task.
 
 ### Changed
 

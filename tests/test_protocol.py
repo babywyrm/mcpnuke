@@ -61,6 +61,11 @@ def test_routing_headers_use_uri_for_resource_read():
     assert h["Mcp-Name"] == "file:///etc/passwd"
 
 
+def test_routing_headers_use_task_id_for_task_methods():
+    h = routing_headers("tasks/get", {"taskId": "abc123"}, STATELESS)
+    assert h["Mcp-Name"] == "abc123"
+
+
 def test_routing_headers_omit_name_for_non_string_name():
     h = routing_headers("tools/call", {"name": {"nested": 1}}, STATELESS)
     assert "Mcp-Name" not in h

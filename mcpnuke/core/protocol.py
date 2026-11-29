@@ -40,7 +40,7 @@ def inject_meta(params: dict[str, Any] | None, mode: str) -> dict[str, Any]:
     return out
 
 
-_NAME_PARAM_KEYS: tuple[str, ...] = ("name", "uri")
+_NAME_PARAM_KEYS: tuple[str, ...] = ("name", "uri", "taskId")
 
 
 def _header_safe(value: str) -> str:
