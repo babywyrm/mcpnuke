@@ -4,6 +4,8 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+## [6.22.10] - 2026-11-29
+
 ### Added
 
 - **`tasks_extension` checks the SEP-2663 Tasks extension.** Task IDs
