@@ -4,6 +4,8 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+## [6.22.11] - 2026-11-29
+
 ### Fixed
 
 - **A rate-limited MCP server is no longer scanned as a tool server.**
