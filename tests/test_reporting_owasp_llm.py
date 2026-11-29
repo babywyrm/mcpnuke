@@ -198,6 +198,14 @@ class TestReport:
         assert report["owasp_llm"]["owasp_llm"]["LLM06"]["finding_count"] == 1
         assert report["owasp_mcp"]["owasp_mcp"]["MCP07"]["finding_count"] == 1
 
+    def test_json_report_honors_the_edition_and_carries_agentic(self) -> None:
+        from mcpnuke.reporting.json_out import build_report
+
+        report = build_report(_results(_finding("MCP-T54")), llm_edition="2025")
+        assert report["owasp_llm"]["edition"] == "2025"
+        assert report["owasp_llm"]["owasp_llm"]["LLM10"]["finding_count"] == 1
+        assert report["owasp_agentic"]["owasp_agentic"]["ASI03"]["finding_count"] == 1
+
 
 class TestPrint:
     def test_plain_output_names_every_category_and_scope(

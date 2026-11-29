@@ -448,7 +448,13 @@ def _report(args: argparse.Namespace, results: list[TargetResult], console: Cons
 
     taxonomy_coverage = _emit_taxonomy_coverage(args, results, console)
     if args.json_out:
-        write_json(results, args.json_out, console=console, taxonomy_coverage=taxonomy_coverage)
+        write_json(
+            results,
+            args.json_out,
+            console=console,
+            taxonomy_coverage=taxonomy_coverage,
+            llm_edition=args.owasp_llm_edition,
+        )
 
     if getattr(args, "sarif_out", None):
         write_sarif(results, args.sarif_out, console=console)
@@ -465,7 +471,13 @@ def _report(args: argparse.Namespace, results: list[TargetResult], console: Cons
                 console.print("\n[bold cyan]── Diff vs baseline ──[/bold cyan]")
                 console.print(format_diff_terminal(scan_diff))
                 # Re-write JSON with diff block attached
-                write_json(results, args.json_out, console=None, taxonomy_coverage=taxonomy_coverage)
+                write_json(
+                    results,
+                    args.json_out,
+                    console=None,
+                    taxonomy_coverage=taxonomy_coverage,
+                    llm_edition=args.owasp_llm_edition,
+                )
             except FileNotFoundError as exc:
                 console.print(f"[yellow]--diff-baseline: {escape(str(exc))}[/yellow]")
         else:
@@ -524,7 +536,11 @@ def _report(args: argparse.Namespace, results: list[TargetResult], console: Cons
 
     if getattr(args, "owasp_llm", False):
         from mcpnuke.reporting import print_owasp_llm
-        print_owasp_llm(results, console=console)
+        print_owasp_llm(results, console=console, edition=args.owasp_llm_edition)
+
+    if getattr(args, "owasp_agentic", False):
+        from mcpnuke.reporting import print_owasp_agentic
+        print_owasp_agentic(results, console=console)
 
     if getattr(args, "coverage_report", None):
         import httpx as _httpx

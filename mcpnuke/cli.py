@@ -8,6 +8,7 @@ from pathlib import Path
 
 from mcpnuke import __version__
 from mcpnuke.core.constants import DEFAULT_BEDROCK_MODEL, DEFAULT_CLAUDE_MODEL
+from mcpnuke.reporting.owasp import LLM_EDITIONS
 
 # argparse exposes no public name for the object add_argument_group returns,
 # so alias the real one here rather than weakening the helpers to Any.
@@ -618,9 +619,25 @@ def _add_lane_arguments(group: ArgumentGroup) -> None:
     group.add_argument(
         "--owasp-llm",
         action="store_true",
-        help="Map findings to the OWASP Top 10 for LLM Applications (2025) "
-        "and print a per-category alignment report. Model-side categories "
-        "(LLM04, LLM08, LLM09) are marked out of scope. Also emitted to --json.",
+        help="Map findings to the OWASP Top 10 for LLM Applications, in the "
+        "edition --owasp-llm-edition picks, and print a per-category alignment "
+        "report. Model-side categories are marked out of scope. Also emitted "
+        "to --json.",
+    )
+    group.add_argument(
+        "--owasp-llm-edition",
+        choices=LLM_EDITIONS,
+        default="2026",
+        help="Edition of the OWASP LLM Top 10 for --owasp-llm and the --json "
+        "owasp_llm block. Default 2026. 2025 keeps the earlier numbering.",
+    )
+    group.add_argument(
+        "--owasp-agentic",
+        action="store_true",
+        help="Map findings to the OWASP Top 10 for Agentic Applications (2026) "
+        "and print a per-category alignment report. ASI09 and ASI10 describe "
+        "agent and human behavior and are marked out of scope. Also emitted "
+        "to --json.",
     )
     group.add_argument(
         "--coverage-report",

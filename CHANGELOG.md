@@ -4,6 +4,23 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`--owasp-agentic`.** Findings mapped onto the OWASP Top 10 for
+  Agentic Applications (2026), in the terminal and as `owasp_agentic` in
+  `--json`. Once a model acts through tools, the LLM list hands the risk
+  to this one. ASI09 and ASI10 describe agent and human behavior, which a
+  server scan cannot observe, and are marked out of scope.
+
+### Changed
+
+- **`owasp_llm` follows the 2026 edition.** The OWASP LLM Top 10 2026
+  renumbered most entries: Excessive Agency is LLM03, Unbounded
+  Consumption LLM06, Improper Output Handling LLM10, and System Prompt
+  Leakage became LLM08 Hidden Context Exposure. Reports name their
+  edition, and `--json` carries `"edition"`. `--owasp-llm-edition 2025`
+  restores the earlier numbering.
+
 ## [6.22.11] - 2026-11-29
 
 ### Fixed

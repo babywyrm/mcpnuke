@@ -15,8 +15,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from mcpnuke.reporting.owasp import (
+    AGENTIC_OUT_OF_SCOPE,
+    LLM_OUT_OF_SCOPE,
     LLM_OUT_OF_SCOPE_2026,
+    OWASP_AGENTIC_TOP10,
+    OWASP_LLM_TOP10,
     OWASP_LLM_TOP10_2026,
     OWASP_MCP_TOP10,
 )
@@ -123,9 +129,7 @@ def test_cli_owasp_report_lights_every_category(tmp_path: Path) -> None:
     _publish_alignment(table)
 
 
-def test_cli_owasp_llm_report(tmp_path: Path) -> None:
-    """Every in-scope LLM category lights, and the model-side categories
-    stay empty and say why."""
+def _scan_lab(tmp_path: Path, *flags: str) -> tuple[str, dict[str, Any]]:
     server = start_owasp_lab()
     report_path = tmp_path / "owasp.json"
     try:
@@ -134,7 +138,7 @@ def test_cli_owasp_llm_report(tmp_path: Path) -> None:
                 sys.executable, "-m", "mcpnuke",
                 "--targets", server.url,
                 "--no-invoke", "--fail-on", "none",
-                "--owasp-llm", "--json", str(report_path),
+                *flags, "--json", str(report_path),
             ],
             capture_output=True,
             text=True,
@@ -144,17 +148,61 @@ def test_cli_owasp_llm_report(tmp_path: Path) -> None:
         )
     finally:
         server.stop()
-
     assert proc.returncode == 0, proc.stdout + proc.stderr
     plain = re.sub(r"\s+", " ", re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout))
-    assert "OWASP Top 10 for LLM Applications (2026) alignment" in plain
-    for code in OWASP_LLM_TOP10_2026:
+    return plain, json.loads(report_path.read_text())
+
+
+@pytest.mark.parametrize(
+    ("flags", "edition", "categories", "out_of_scope"),
+    [
+        ((), "2026", OWASP_LLM_TOP10_2026, LLM_OUT_OF_SCOPE_2026),
+        (("--owasp-llm-edition", "2025"), "2025", OWASP_LLM_TOP10, LLM_OUT_OF_SCOPE),
+    ],
+)
+def test_cli_owasp_llm_report(
+    tmp_path: Path,
+    flags: tuple[str, ...],
+    edition: str,
+    categories: dict[str, str],
+    out_of_scope: frozenset[str],
+) -> None:
+    """Every in-scope LLM category lights, and the model-side categories
+    stay empty and say why."""
+    plain, report = _scan_lab(tmp_path, "--owasp-llm", *flags)
+    assert f"OWASP Top 10 for LLM Applications ({edition}) alignment" in plain
+    for code in categories:
         assert f"{code} —" in plain
     assert plain.count("model-side: out of scope for an MCP server scan") == 3
-
-    buckets = json.loads(report_path.read_text())["owasp_llm"]["owasp_llm"]
+    assert report["owasp_llm"]["edition"] == edition
+    buckets = report["owasp_llm"]["owasp_llm"]
     lit = {code for code, block in buckets.items() if block["finding_count"]}
-    assert lit == set(OWASP_LLM_TOP10_2026) - LLM_OUT_OF_SCOPE_2026
+    assert lit == set(categories) - out_of_scope
+
+
+def test_cli_owasp_agentic_report(tmp_path: Path) -> None:
+    plain, report = _scan_lab(tmp_path, "--owasp-agentic")
+    assert "OWASP Top 10 for Agentic Applications (2026) alignment" in plain
+    buckets = report["owasp_agentic"]["owasp_agentic"]
+    lit = {code for code, block in buckets.items() if block["finding_count"]}
+    assert lit == set(OWASP_AGENTIC_TOP10) - AGENTIC_OUT_OF_SCOPE
+
+
+def test_unknown_llm_edition_is_rejected() -> None:
+    proc = subprocess.run(
+        [
+            sys.executable, "-m", "mcpnuke",
+            "--targets", "http://127.0.0.1:9",
+            "--owasp-llm-edition", "2024",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        cwd=_ROOT,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "invalid choice: '2024'" in proc.stderr
 
 
 def test_stdio_scan_honors_the_report_flags() -> None:
