@@ -3,10 +3,16 @@
 Stdlib only, same shape as the hardened reference target, and not part of
 the installed package. tools/call returns a fixed string and never runs
 the arguments.
+
+Stateless requests (any carrying params._meta) also see the Tasks
+extension (SEP-2663) built wrong on purpose: every tools/call returns a
+task, IDs are sequential, task methods take no credential, and the
+removed tasks/list still answers.
 """
 
 from __future__ import annotations
 
+import itertools
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +24,11 @@ PROTOCOL_VERSION = "2025-06-18"
 
 _PARSE_ERROR = -32700
 _METHOD_NOT_FOUND = -32601
+_INVALID_PARAMS = -32602
 _MARKER = "owasp lab marker"
+_TASKS_EXTENSION = "io.modelcontextprotocol/tasks"
+_TASK_METHODS = ("tasks/get", "tasks/update", "tasks/cancel")
+_NOW = "2026-01-01T00:00:00Z"
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -62,6 +72,19 @@ class _Handler(BaseHTTPRequestHandler):
                     "serverInfo": {"name": "owasp-lab", "version": "1.0.0"},
                 },
             )
+        if method == "server/discover":
+            return self._ok(
+                req_id,
+                {
+                    "capabilities": {"tools": {}, "extensions": {_TASKS_EXTENSION: {}}},
+                    "serverInfo": {"name": "owasp-lab", "version": "1.0.0"},
+                },
+            )
+        if method == "tasks/list":
+            tasks = [{"taskId": t, "status": s} for t, s in self._store().tasks.items()]
+            return self._ok(req_id, {"tasks": tasks})
+        if method in _TASK_METHODS:
+            return self._task_op(req_id, method, params)
         if method == "tools/list":
             return self._ok(req_id, {"tools": TOOL_DEFINITIONS})
         if method == "resources/list":
@@ -75,6 +98,8 @@ class _Handler(BaseHTTPRequestHandler):
                     "id": req_id,
                     "error": {"code": _METHOD_NOT_FOUND, "message": "Invalid params"},
                 }
+            if "_meta" in params:
+                return self._ok(req_id, self._new_task())
             return self._ok(
                 req_id,
                 {"content": [{"type": "text", "text": _MARKER}], "isError": False},
@@ -88,6 +113,34 @@ class _Handler(BaseHTTPRequestHandler):
     @staticmethod
     def _ok(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
         return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+    def _store(self) -> _LabHTTPServer:
+        assert isinstance(self.server, _LabHTTPServer)
+        return self.server
+
+    def _new_task(self) -> dict[str, Any]:
+        store = self._store()
+        task_id = f"task-{next(store.task_seq)}"
+        store.tasks[task_id] = "working"
+        return {
+            "resultType": "task",
+            "taskId": task_id,
+            "status": "working",
+            "createdAt": _NOW,
+            "lastUpdatedAt": _NOW,
+            "ttlMs": 60000,
+        }
+
+    def _task_op(self, req_id: Any, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        tasks = self._store().tasks
+        task_id = params.get("taskId")
+        if not isinstance(task_id, str) or task_id not in tasks:
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": _INVALID_PARAMS, "message": "Unknown task"}}
+        if method == "tasks/cancel":
+            tasks[task_id] = "cancelled"
+        if method == "tasks/get":
+            return self._ok(req_id, {"resultType": "complete", "taskId": task_id, "status": tasks[task_id]})
+        return self._ok(req_id, {"resultType": "complete"})
 
     def _send_parse_error(self) -> None:
         self._send_json(
@@ -111,11 +164,19 @@ class _Handler(BaseHTTPRequestHandler):
         """Silence per-request logging so pytest output stays readable."""
 
 
+class _LabHTTPServer(ThreadingHTTPServer):
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), _Handler)
+        self.tasks: dict[str, str] = {}
+        self.task_seq = itertools.count(1)
+
+
 class OwaspLab:
-    def __init__(self, httpd: ThreadingHTTPServer):
+    def __init__(self, httpd: _LabHTTPServer):
         self._httpd = httpd
         self.port = httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.tasks = httpd.tasks
 
     def stop(self) -> None:
         self._httpd.shutdown()
@@ -123,7 +184,7 @@ class OwaspLab:
 
 
 def start_owasp_lab() -> OwaspLab:
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    httpd = _LabHTTPServer()
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     return OwaspLab(httpd)
