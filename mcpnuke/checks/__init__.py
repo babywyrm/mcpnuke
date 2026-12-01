@@ -31,6 +31,7 @@ from mcpnuke.checks.config_tampering import check_config_tampering
 from mcpnuke.checks.credential_in_schema import check_credential_in_schema
 from mcpnuke.checks.dpop_enforcement import DPOP_PROBES, dpop_probeable
 from mcpnuke.checks.error_leakage import check_error_leakage
+from mcpnuke.checks.events_extension import check_events_extension
 from mcpnuke.checks.execution import (
     check_code_execution,
     check_remote_access,
@@ -257,6 +258,7 @@ _LIGHT_BEHAVIORAL_CHECK_NAMES: tuple[str, ...] = (
     "protocol_robustness",
     "routing_header_binding",
     "tasks_extension",
+    "events_extension",
 )
 
 _TRANSPORT_CHECK_NAMES: tuple[str, ...] = ("sse_security",)
@@ -621,6 +623,7 @@ def run_all_checks(
         _run("protocol_robustness", check_protocol_robustness, session, result)
         _run("routing_header_binding", check_routing_header_binding, session, result)
         _run("tasks_extension", check_tasks_extension, session, result, probe_opts=opts)
+        _run("events_extension", check_events_extension, session, result, probe_opts=opts)
 
         # ── Deep behavioral probes (invoke tools, analyze responses) ───
         if verbose:

@@ -12,6 +12,15 @@ All notable changes to this submodule are documented here.
   to this one. SSRF findings land in ASI02 Tool Misuse, not ASI05 code
   execution. ASI09 and ASI10 describe agent and human behavior, which a
   server scan cannot observe, and are marked out of scope.
+- **`events_extension` checks SEP-3415 webhooks.** A server that
+  advertises the Events extension POSTs to a URL the subscriber names.
+  On a 2026-07-28 server the check subscribes as the scan and without
+  its credential, with an http callback, a weak secret, and the
+  target's own loopback, and polls without credentials. An anonymous
+  subscription is CRITICAL; a tried loopback callback or an anonymous
+  poll is HIGH. Nothing is delivered: callbacks go to
+  `mcpnuke-probe.invalid`, `--safe-mode` skips the loopback, and every
+  subscription is removed.
 
 ### Changed
 

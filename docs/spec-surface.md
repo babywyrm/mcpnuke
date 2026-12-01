@@ -69,7 +69,7 @@ Work that runs for minutes, servers that push, a way to steer mid-flight. The ro
 | Tasks extension (SEP-2663), toward core | No | Yes | **Done** | `tasks_extension` creates its own tasks on one safe tool: guessable IDs, task methods without credentials, live `tasks/list`, unsolicited tasks. Task requests carry `Mcp-Name: <taskId>`. mcpnuke does not poll tasks for other checks: a tool that only runs as a task still returns `-32021` to them. |
 | `subscriptions/listen` | No | No | Wait | |
 | Progress notifications | Ignored | No | Wait | `notification_abuse` explicitly skips `notifications/*`. |
-| Server-initiated event channels / webhooks | No | No | Wait | Protocol push, not a tool argument. Adjacent: `webhook_persistence`. |
+| Server-initiated event channels / webhooks (SEP-3415) | No | Yes | **Part A done** | `events_extension`: webhook subscribe-time rules (credentials, https, secret, internal callbacks, callback-error reasons) and anonymous `events/poll`, from the server's replies. Next: event text through the injection and credential patterns (B), real deliveries to an OAST receiver (C). Adjacent: `webhook_persistence`. |
 | Multi round-trip requests (SEP-2322) / elicitation on stateless servers | No | No | Wait | No elicitation client. `notification_abuse` catches unsolicited `sampling/createMessage` and `roots/list` — the old server-initiated *request* pattern, which this SEP replaces. |
 | Composition review (Tasks × Triggers × Transports) | n/a | n/a | Wait | Nothing to probe until the WGs publish a composed lifecycle. |
 
