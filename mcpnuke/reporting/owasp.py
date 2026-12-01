@@ -289,6 +289,9 @@ CHECK_TO_OWASP: dict[str, str] = {
     # A live tasks/list and an unsolicited task. The auth and guessable-ID
     # findings carry MCP-T11 and map through it.
     "tasks_extension": "MCP07",
+    # Webhook rules and anonymous polling. The SSRF and poll findings carry
+    # MCP-T06 and MCP-T11 and map through them.
+    "events_extension": "MCP07",
 }
 
 

@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
 
+from mcpnuke.checks.events_extension import check_events_extension
+from mcpnuke.core.enumerator import enumerate_server
+from mcpnuke.core.models import Finding, ProbeOpts, TargetResult
+from mcpnuke.core.protocol import LEGACY, STATELESS
+from mcpnuke.core.session import detect_transport
 from tests.owasp_lab import start_owasp_lab
 from tests.owasp_lab.server import OwaspLab
 from tests.reference_target import start_reference_server
@@ -109,3 +115,117 @@ class TestReferenceTargetEvents:
     def test_authenticated_poll_answers(self, reference: ReferenceServer) -> None:
         params = {"name": "incident.created", "arguments": {}, "cursor": None}
         assert "result" in _rpc(reference.url, "events/poll", params, reference.token)
+
+
+_TOKEN = "synthetic-scan-token"
+_ANON_SUB = "Webhook subscription accepted without credentials"
+_CLEARTEXT = "Webhook accepts a cleartext callback"
+_WEAK = "Webhook accepts a weak signing secret"
+_INTERNAL = "Webhook callback not checked for internal addresses"
+_LEAK = "Callback errors expose endpoint responses"
+_POLL = "Event data readable without credentials"
+
+
+def _scan(url: str, token: str | None, opts: ProbeOpts | None = None) -> TargetResult:
+    session = detect_transport(url, auth_token=token)
+    assert session is not None
+    result = TargetResult(url=url, auth_context={"_raw_token": token} if token else {})
+    enumerate_server(session, result, protocol_mode=STATELESS)
+    try:
+        check_events_extension(session, result, opts)
+    finally:
+        session.close()
+    return result
+
+
+def _hits(result: TargetResult) -> dict[str, Finding]:
+    return {f.title: f for f in result.findings if f.check == "events_extension"}
+
+
+class TestAgainstTheLabs:
+    def test_owasp_lab_fires_all_six(self, owasp_lab: OwaspLab) -> None:
+        hits = _hits(_scan(owasp_lab.url, _TOKEN))
+        assert {t: (f.severity, f.taxonomy_id) for t, f in hits.items()} == {
+            _ANON_SUB: ("CRITICAL", ""),
+            _INTERNAL: ("HIGH", "MCP-T06"),
+            _POLL: ("HIGH", "MCP-T11"),
+            _CLEARTEXT: ("MEDIUM", ""),
+            _WEAK: ("MEDIUM", ""),
+            _LEAK: ("MEDIUM", ""),
+        }
+        assert "HTTP/1.1 502" in hits[_LEAK].evidence
+
+    def test_anonymous_scan_skips_only_the_poll_probe(self, owasp_lab: OwaspLab) -> None:
+        assert set(_hits(_scan(owasp_lab.url, None))) == {_ANON_SUB, _INTERNAL, _CLEARTEXT, _WEAK, _LEAK}
+
+    def test_safe_mode_skips_the_loopback_callback(self, owasp_lab: OwaspLab) -> None:
+        hits = _hits(_scan(owasp_lab.url, _TOKEN, {"safe_mode": True}))
+        assert set(hits) == {_ANON_SUB, _POLL, _CLEARTEXT, _WEAK}
+
+    def test_every_subscription_is_removed(self, owasp_lab: OwaspLab) -> None:
+        _scan(owasp_lab.url, _TOKEN)
+        assert owasp_lab.subscriptions == {}
+
+    def test_reference_target_is_quiet(self, reference: ReferenceServer) -> None:
+        assert _hits(_scan(reference.url, reference.token)) == {}
+
+    def test_timing_recorded(self, reference: ReferenceServer) -> None:
+        assert "events_extension" in _scan(reference.url, reference.token).timings
+
+
+class _Recorder:
+    """Session double: records methods, answers from *replies*."""
+
+    def __init__(self, replies: dict[str, dict[str, Any]] | None = None) -> None:
+        self.protocol_mode = STATELESS
+        self.calls: list[str] = []
+        self.replies = replies or {}
+
+    def call(
+        self,
+        method: str,
+        params: dict[str, Any] | None = None,
+        timeout: float | None = None,
+        retries: int = 2,
+    ) -> dict[str, Any] | None:
+        self.calls.append(method)
+        return self.replies.get(method)
+
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        self.calls.append(f"notify:{method}")
+
+    def close(self) -> None:
+        return None
+
+    def wait_ready(self, timeout: float = 10.0) -> bool:
+        return True
+
+
+_ADVERTISED = {"capabilities": {"extensions": {_EXT: {}}}}
+
+
+def _result(server_info: dict[str, Any], mode: str = STATELESS) -> TargetResult:
+    return TargetResult(url="http://t/mcp", protocol_mode=mode, server_info=server_info)
+
+
+class TestGate:
+    def test_legacy_mode_sends_nothing(self) -> None:
+        session = _Recorder()
+        check_events_extension(session, _result(_ADVERTISED, LEGACY))
+        assert session.calls == []
+
+    def test_no_invoke_sends_nothing(self) -> None:
+        session = _Recorder()
+        check_events_extension(session, _result(_ADVERTISED), {"no_invoke": True})
+        assert session.calls == []
+
+    def test_unadvertised_server_gets_no_events_request(self) -> None:
+        session = _Recorder()
+        check_events_extension(session, _result({}))
+        assert session.calls == []
+
+    def test_no_webhook_event_means_no_subscribe(self) -> None:
+        listed = {"result": {"events": [{"name": "e", "delivery": ["poll"]}]}}
+        session = _Recorder({"events/list": listed})
+        check_events_extension(session, _result(_ADVERTISED))
+        assert session.calls == ["events/list"]
