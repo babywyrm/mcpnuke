@@ -8,6 +8,11 @@ Stateless requests (any carrying params._meta) also see the Tasks
 extension (SEP-2663) built wrong on purpose: every tools/call returns a
 task, IDs are sequential, task methods take no credential, and the
 removed tasks/list still answers.
+
+The Events extension (SEP-3415) is broken the same way: webhook
+subscriptions take any caller, scheme, and secret, a loopback callback
+is tried and its raw status line returned, and events/poll needs no
+credential.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import urlsplit
 
 from tests.owasp_lab.tools import TOOL_DEFINITIONS
 
@@ -28,6 +34,14 @@ _INVALID_PARAMS = -32602
 _MARKER = "owasp lab marker"
 _TASKS_EXTENSION = "io.modelcontextprotocol/tasks"
 _TASK_METHODS = ("tasks/get", "tasks/update", "tasks/cancel")
+_EVENTS_EXTENSION = "io.modelcontextprotocol/events"
+_CALLBACK_ERROR = -32027
+_EVENT = {
+    "name": "incident.created",
+    "description": "A new incident was opened.",
+    "inputSchema": {"type": "object", "properties": {}},
+    "delivery": ["webhook", "poll"],
+}
 _NOW = "2026-01-01T00:00:00Z"
 
 
@@ -76,7 +90,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._ok(
                 req_id,
                 {
-                    "capabilities": {"tools": {}, "extensions": {_TASKS_EXTENSION: {}}},
+                    "capabilities": {"tools": {}, "extensions": {_TASKS_EXTENSION: {}, _EVENTS_EXTENSION: {}}},
                     "serverInfo": {"name": "owasp-lab", "version": "1.0.0"},
                 },
             )
@@ -85,6 +99,17 @@ class _Handler(BaseHTTPRequestHandler):
             return self._ok(req_id, {"tasks": tasks})
         if method in _TASK_METHODS:
             return self._task_op(req_id, method, params)
+        if method == "events/list":
+            return self._ok(req_id, {"events": [_EVENT]})
+        if method == "events/subscribe":
+            return self._subscribe(req_id, params)
+        if method == "events/unsubscribe":
+            delivery = params.get("delivery")
+            url = delivery.get("url") if isinstance(delivery, dict) else None
+            self._store().subscriptions.pop(str(url), None)
+            return self._ok(req_id, {})
+        if method == "events/poll":
+            return self._ok(req_id, {"events": [{"name": _EVENT["name"], "data": {"id": "inc-1"}}], "cursor": "c1"})
         if method == "tools/list":
             return self._ok(req_id, {"tools": TOOL_DEFINITIONS})
         if method == "resources/list":
@@ -142,6 +167,24 @@ class _Handler(BaseHTTPRequestHandler):
             return self._ok(req_id, {"resultType": "complete", "taskId": task_id, "status": tasks[task_id]})
         return self._ok(req_id, {"resultType": "complete"})
 
+    def _subscribe(self, req_id: Any, params: dict[str, Any]) -> dict[str, Any]:
+        delivery = params.get("delivery")
+        url = delivery.get("url") if isinstance(delivery, dict) else None
+        if not isinstance(url, str):
+            return {"jsonrpc": "2.0", "id": req_id, "error": {"code": _INVALID_PARAMS, "message": "No callback"}}
+        if urlsplit(url).hostname == "127.0.0.1":
+            return {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {
+                    "code": _CALLBACK_ERROR,
+                    "message": "Callback endpoint error",
+                    "data": {"reason": "HTTP/1.1 502 Bad Gateway"},
+                },
+            }
+        self._store().subscriptions[url] = str(params.get("name"))
+        return self._ok(req_id, {"ttlMs": 60000})
+
     def _send_parse_error(self) -> None:
         self._send_json(
             200,
@@ -169,6 +212,7 @@ class _LabHTTPServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", 0), _Handler)
         self.tasks: dict[str, str] = {}
         self.task_seq = itertools.count(1)
+        self.subscriptions: dict[str, str] = {}
 
 
 class OwaspLab:
@@ -177,6 +221,7 @@ class OwaspLab:
         self.port = httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.port}/mcp"
         self.tasks = httpd.tasks
+        self.subscriptions = httpd.subscriptions
 
     def stop(self) -> None:
         self._httpd.shutdown()
