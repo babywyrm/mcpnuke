@@ -75,3 +75,37 @@ class TestOwaspLabEvents:
     def test_poll_answers_anyone(self, owasp_lab: OwaspLab) -> None:
         reply = _rpc(owasp_lab.url, "events/poll", {"name": "incident.created", "arguments": {}, "cursor": None})
         assert reply["result"]["events"]
+
+
+class TestReferenceTargetEvents:
+    def test_discover_advertises_the_extension(self, reference: ReferenceServer) -> None:
+        caps = _rpc(reference.url, "server/discover", {}, reference.token)["result"]["capabilities"]
+        assert _EXT in caps["extensions"]
+
+    def test_events_need_the_token(self, reference: ReferenceServer) -> None:
+        body = {"jsonrpc": "2.0", "id": 1, "method": "events/poll", "params": {"name": "incident.created"}}
+        assert httpx.post(reference.url, json=body, timeout=5).status_code == 401
+
+    @pytest.mark.parametrize(
+        ("callback", "secret"),
+        [
+            ("http://mcpnuke-probe.invalid/a", _SECRET),
+            ("https://mcpnuke-probe.invalid/a", "mcpnuke"),
+            ("https://mcpnuke-probe.invalid/a", "whsec_" + "A" * 8),
+            ("https://127.0.0.1:1/x", _SECRET),
+            ("https://[::1]/x", _SECRET),
+            ("https://10.0.0.1/x", _SECRET),
+        ],
+    )
+    def test_invalid_subscriptions_are_invalid_params(
+        self, reference: ReferenceServer, callback: str, secret: str
+    ) -> None:
+        assert _subscribe(reference.url, callback, secret, reference.token)["error"]["code"] == -32602
+
+    def test_valid_subscription_reports_a_fixed_reason(self, reference: ReferenceServer) -> None:
+        error = _subscribe(reference.url, "https://mcpnuke-probe.invalid/a", token=reference.token)["error"]
+        assert (error["code"], error["data"]) == (-32027, {"reason": "connection_refused"})
+
+    def test_authenticated_poll_answers(self, reference: ReferenceServer) -> None:
+        params = {"name": "incident.created", "arguments": {}, "cursor": None}
+        assert "result" in _rpc(reference.url, "events/poll", params, reference.token)
