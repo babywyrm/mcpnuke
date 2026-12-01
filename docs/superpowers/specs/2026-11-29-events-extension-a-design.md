@@ -109,8 +109,10 @@ category comes from `taxonomy_id` first, so the IDs decide it:
   anonymous read of a task does in `tasks_extension`.
 - Probe 4 keeps MCP-T06, as every SSRF finding in the repo does.
 
-Lands after the OWASP 2026 alignment, which moves the LLM view to the 2026
-edition and adds the Agentic Top 10. Recheck these three against it.
+Rechecked after the OWASP 2026 alignment. Probes 1, 2, 3, and 5 are MCP07:
+LLM03 and ASI03. Probe 6 is MCP10: LLM02 and ASI06, as `tasks_extension`.
+Probe 4 is MCP05 and LLM10, and ASI02 rather than ASI05: SSRF runs no code
+(`9eed12a`).
 
 ## 6. Fixtures
 
