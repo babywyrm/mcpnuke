@@ -39,6 +39,8 @@ _LANES = _ROOT / "mcpnuke" / "data" / "taxonomy" / "lanes.yaml"
 _ROADMAP = _ROOT / "ROADMAP.md"
 
 _CLAIM_RE = re.compile(r"Taxonomy coverage \| \*\*(\d+)/(\d+) IDs \((\d+)%\)\*\*")
+_README = _ROOT / "README.md"
+_README_CLAIM_RE = re.compile(r"covering (\d+) of (\d+) threat IDs \((\d+)%\)")
 _CONST_RE = re.compile(
     r'^(\w*TAXONOMY\w*)(?:\s*:\s*\w+)?\s*=\s*"(MCP-T\d+)"', re.M
 )
@@ -157,6 +159,17 @@ def test_roadmap_states_the_measured_coverage():
     )
     assert percent == round(100 * len(measured) / len(defined))
 
+
+
+def test_readme_states_the_measured_coverage():
+    claim = _README_CLAIM_RE.search(_README.read_text())
+    assert claim is not None, "README.md lost its taxonomy coverage sentence"
+    measured, defined = _covered_ids(), _defined_ids()
+    assert tuple(int(group) for group in claim.groups()) == (
+        len(measured),
+        len(defined),
+        round(100 * len(measured) / len(defined)),
+    )
 
 def test_every_attributed_id_is_defined_in_the_bundled_taxonomy():
     """An ID no taxonomy defines cannot be attributed to a lane downstream."""
