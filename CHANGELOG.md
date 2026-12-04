@@ -20,7 +20,9 @@ All notable changes to this submodule are documented here.
   subscription is CRITICAL; a tried loopback callback or an anonymous
   poll is HIGH. Nothing is delivered: callbacks go to
   `mcpnuke-probe.invalid`, `--safe-mode` skips the loopback, and every
-  subscription is removed.
+  subscription is removed. The event catalog and a poll taken with the
+  scan's credential are scanned for injection and credentials. A
+  keyword-shaped secret is reported in polled data only.
 
 ### Changed
 
