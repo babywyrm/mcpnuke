@@ -26,6 +26,10 @@ All notable changes to this submodule are documented here.
 
 ### Changed
 
+- **httpx 0.29.0, anthropic 2.17.0, and boto3 1.44.18.** The open
+  Dependabot updates, taken at the current releases. httpx 0.29.0 does
+  not fix CVE-2026-142228 (unbounded response decompression). No
+  release does. The fix is still an open pull request on encode/httpx.
 - **`owasp_llm` follows the 2026 edition.** The OWASP LLM Top 10 2026
   renumbered most entries: Excessive Agency is LLM03, Unbounded
   Consumption LLM06, Improper Output Handling LLM10, and System Prompt
