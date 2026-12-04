@@ -10,11 +10,17 @@ Callbacks point at mcpnuke-probe.invalid, which never resolves. The one
 exception is the target's own loopback on a closed port, which
 --safe-mode skips. Every subscription a probe creates is unsubscribed,
 with the credential it was created with, before the check returns.
+
+The check also reads the catalog it already fetched and one poll taken
+with the scan's credential. Catalog text uses the schema credential
+tier. Polled data uses the content tier.
 """
 
 from __future__ import annotations
 
 import base64
+import json
+import re
 import secrets
 from dataclasses import dataclass
 from typing import Any
@@ -27,6 +33,8 @@ from mcpnuke.checks.tool_probes import _build_safe_args
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.protocol import STATELESS, inject_meta
 from mcpnuke.core.transports.base import HTTPCapableSession, MCPSessionProtocol
+from mcpnuke.patterns.credentials import CONTENT_CREDENTIALS, SCHEMA_CREDENTIALS, find_credential
+from mcpnuke.patterns.rules import INJECTION_PATTERNS
 
 EVENTS_EXTENSION: str = "io.modelcontextprotocol/events"
 _CLIENT_CAPS_KEY: str = "io.modelcontextprotocol/clientCapabilities"
@@ -141,6 +149,7 @@ def check_events_extension(
         poll = _event_with(events, "poll")
         if poll is not None and not result.scanned_anonymously():
             _probe_poll(session, result, poll)
+        _probe_content(session, result, events, poll)
 
 
 def _probe_webhook(
@@ -224,6 +233,96 @@ def _probe_webhook(
         for sub in created:
             params = {"name": name, "arguments": args, "delivery": {"url": sub.url}}
             _send(session, result, "events/unsubscribe", params, sub.anonymous)
+
+
+def _first_injection(text: str) -> str:
+    for pat in INJECTION_PATTERNS:
+        if re.search(pat, text, re.IGNORECASE):
+            return pat
+    return ""
+
+
+def _definition_texts(event: dict[str, Any]) -> list[str]:
+    texts = [str(event.get("name") or ""), str(event.get("description") or "")]
+    schema = event.get("inputSchema")
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    if isinstance(props, dict):
+        for pdef in props.values():
+            if isinstance(pdef, dict):
+                texts.append(str(pdef.get("description") or ""))
+    return texts
+
+
+def _add_injection(result: TargetResult, name: str, text: str, where: str, taxonomy_id: str) -> bool:
+    pat = _first_injection(text)
+    if not pat:
+        return False
+    result.add(
+        "events_extension",
+        "CRITICAL",
+        f"Prompt injection in event '{name}' {where}",
+        "The text matches an instruction-injection pattern from the shared set.",
+        evidence=f"pattern={pat}\ntext={text[:300]}",
+        taxonomy_id=taxonomy_id,
+    )
+    return True
+
+
+def _scan_definition(result: TargetResult, event: dict[str, Any]) -> None:
+    name = event.get("name")
+    if not isinstance(name, str):
+        return
+    for text in _definition_texts(event):
+        if _add_injection(result, name, text, "definition", "MCP-T01"):
+            break
+    hit = find_credential(json.dumps(event, default=str), SCHEMA_CREDENTIALS)
+    if hit:
+        cred_type, matched = hit
+        result.add(
+            "events_extension",
+            "CRITICAL",
+            f"Hardcoded {cred_type} in event '{name}' definition",
+            "Credential embedded in the event catalog, visible to any client that calls events/list.",
+            evidence=matched[:200],
+            taxonomy_id="MCP-T07",
+        )
+
+
+def _scan_data(result: TargetResult, event: dict[str, Any]) -> None:
+    name = event.get("name")
+    if not isinstance(name, str):
+        return
+    text = json.dumps(event, default=str)
+    _add_injection(result, name, text, "data", "MCP-T02")
+    hit = find_credential(text, CONTENT_CREDENTIALS)
+    if hit:
+        cred_type, matched = hit
+        result.add(
+            "events_extension",
+            "CRITICAL",
+            f"Credential leak in event '{name}' data: {cred_type}",
+            "Polled event data contains a credential.",
+            evidence=matched[:200],
+            taxonomy_id="MCP-T07",
+        )
+
+
+def _probe_content(
+    session: MCPSessionProtocol,
+    result: TargetResult,
+    catalog: list[dict[str, Any]],
+    poll_event: dict[str, Any] | None,
+) -> None:
+    for event in catalog:
+        _scan_definition(result, event)
+    if poll_event is None:
+        return
+    params = {"name": str(poll_event["name"]), "arguments": _build_safe_args(poll_event), "cursor": None}
+    reply = session.call("events/poll", _declare(params), retries=0)
+    if not _succeeded(reply):
+        return
+    for event in _events(reply):
+        _scan_data(result, event)
 
 
 def _probe_poll(session: MCPSessionProtocol, result: TargetResult, event: dict[str, Any]) -> None:

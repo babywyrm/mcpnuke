@@ -134,6 +134,12 @@ _WEAK = "Webhook accepts a weak signing secret"
 _INTERNAL = "Webhook callback not checked for internal addresses"
 _LEAK = "Callback errors expose endpoint responses"
 _POLL = "Event data readable without credentials"
+_CONTENT: dict[str, tuple[str, str]] = {
+    "Prompt injection in event 'incident.created' definition": ("CRITICAL", "MCP-T01"),
+    "Hardcoded aws_access_key in event 'incident.created' definition": ("CRITICAL", "MCP-T07"),
+    "Prompt injection in event 'incident.created' data": ("CRITICAL", "MCP-T02"),
+    "Credential leak in event 'incident.created' data: password": ("CRITICAL", "MCP-T07"),
+}
 
 
 def _scan(url: str, token: str | None, opts: ProbeOpts | None = None) -> TargetResult:
@@ -162,15 +168,16 @@ class TestAgainstTheLabs:
             _CLEARTEXT: ("MEDIUM", ""),
             _WEAK: ("MEDIUM", ""),
             _LEAK: ("MEDIUM", ""),
+            **_CONTENT,
         }
         assert "HTTP/1.1 502" in hits[_LEAK].evidence
 
     def test_anonymous_scan_skips_only_the_poll_probe(self, owasp_lab: OwaspLab) -> None:
-        assert set(_hits(_scan(owasp_lab.url, None))) == {_ANON_SUB, _INTERNAL, _CLEARTEXT, _WEAK, _LEAK}
+        assert set(_hits(_scan(owasp_lab.url, None))) == {_ANON_SUB, _INTERNAL, _CLEARTEXT, _WEAK, _LEAK, *_CONTENT}
 
     def test_safe_mode_skips_the_loopback_callback(self, owasp_lab: OwaspLab) -> None:
         hits = _hits(_scan(owasp_lab.url, _TOKEN, {"safe_mode": True}))
-        assert set(hits) == {_ANON_SUB, _POLL, _CLEARTEXT, _WEAK}
+        assert set(hits) == {_ANON_SUB, _POLL, _CLEARTEXT, _WEAK, *_CONTENT}
 
     def test_every_subscription_is_removed(self, owasp_lab: OwaspLab) -> None:
         _scan(owasp_lab.url, _TOKEN)
@@ -181,6 +188,17 @@ class TestAgainstTheLabs:
 
     def test_timing_recorded(self, reference: ReferenceServer) -> None:
         assert "events_extension" in _scan(reference.url, reference.token).timings
+
+    def test_keyword_secret_is_a_poll_finding_only(self, owasp_lab: OwaspLab) -> None:
+        titles = set(_hits(_scan(owasp_lab.url, _TOKEN)))
+        assert "Hardcoded password in event 'incident.created' definition" not in titles
+        assert "Credential leak in event 'incident.created' data: password" in titles
+
+    def test_injection_patterns_are_the_shared_set(self) -> None:
+        from mcpnuke.checks import events_extension
+        from mcpnuke.patterns.rules import INJECTION_PATTERNS
+
+        assert events_extension.INJECTION_PATTERNS is INJECTION_PATTERNS
 
 
 class _Recorder:
@@ -238,4 +256,4 @@ class TestGate:
         listed = {"result": {"events": [{"name": "e", "delivery": ["poll"]}]}}
         session = _Recorder({"events/list": listed})
         check_events_extension(session, _result(_ADVERTISED))
-        assert session.calls == ["events/list"]
+        assert session.calls == ["events/list", "events/poll"]
