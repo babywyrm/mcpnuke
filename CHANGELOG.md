@@ -18,11 +18,16 @@ All notable changes to this submodule are documented here.
   its credential, with an http callback, a weak secret, and the
   target's own loopback, and polls without credentials. An anonymous
   subscription is CRITICAL; a tried loopback callback or an anonymous
-  poll is HIGH. Nothing is delivered: callbacks go to
-  `mcpnuke-probe.invalid`, `--safe-mode` skips the loopback, and every
-  subscription is removed. The event catalog and a poll taken with the
-  scan's credential are scanned for injection and credentials. A
-  keyword-shaped secret is reported in polled data only.
+  poll is HIGH. Those probes use `mcpnuke-probe.invalid`, which never
+  resolves. `--safe-mode` skips the loopback, and every subscription is
+  removed. The event catalog and a poll taken with the scan's credential
+  are scanned for injection and credentials. A keyword-shaped secret is
+  reported in polled data only. When `--oast` is already on, two further
+  subscriptions use that listener: a `200` that does not echo the
+  verification challenge is MEDIUM if the server activates or delivers
+  anyway, and a `302` to a second token on the listener is HIGH
+  (MCP-T06) if the server follows it. `--safe-mode` skips both. The
+  check does not open a listener of its own.
 
 ### Changed
 
