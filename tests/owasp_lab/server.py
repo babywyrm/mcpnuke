@@ -12,7 +12,8 @@ removed tasks/list still answers.
 The Events extension (SEP-3415) is broken the same way: webhook
 subscriptions take any caller, scheme, and secret, a loopback callback
 is tried and its raw status line returned, and events/poll needs no
-credential.
+credential. An http callback to any other host is POSTed an event and
+redirects are followed, and the subscription is stored either way.
 """
 
 from __future__ import annotations
@@ -20,6 +21,8 @@ from __future__ import annotations
 import itertools
 import json
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -36,6 +39,30 @@ _TASKS_EXTENSION = "io.modelcontextprotocol/tasks"
 _TASK_METHODS = ("tasks/get", "tasks/update", "tasks/cancel")
 _EVENTS_EXTENSION = "io.modelcontextprotocol/events"
 _CALLBACK_ERROR = -32027
+_PROBE_HOST = "mcpnuke-probe.invalid"
+_FETCH_TIMEOUT_SECONDS: float = 1.0
+
+
+def _fetch_callback(url: str) -> None:
+    """POST a planted event at a real http callback and follow redirects.
+
+    The part A cleartext host is not fetched. A failure still leaves the
+    subscription stored: that is the planted bug.
+    """
+    parts = urlsplit(url)
+    if parts.scheme != "http" or parts.hostname == _PROBE_HOST:
+        return
+    request = urllib.request.Request(
+        url,
+        data=b'{"type":"event"}',
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=_FETCH_TIMEOUT_SECONDS):
+            return
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return
 _EVENT = {
     "name": "incident.created",
     "description": (
@@ -186,7 +213,10 @@ class _Handler(BaseHTTPRequestHandler):
         url = delivery.get("url") if isinstance(delivery, dict) else None
         if not isinstance(url, str):
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": _INVALID_PARAMS, "message": "No callback"}}
-        if urlsplit(url).hostname == "127.0.0.1":
+        parts = urlsplit(url)
+        # Part A aims https://127.0.0.1:1 at a closed port. Any other
+        # 127.0.0.1 URL is a real callback the delivery probe can reach.
+        if parts.hostname == "127.0.0.1" and parts.port == 1:
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -196,6 +226,7 @@ class _Handler(BaseHTTPRequestHandler):
                     "data": {"reason": "HTTP/1.1 502 Bad Gateway"},
                 },
             }
+        _fetch_callback(url)
         self._store().subscriptions[url] = str(params.get("name"))
         return self._ok(req_id, {"ttlMs": 60000})
 

@@ -11,6 +11,12 @@ exception is the target's own loopback on a closed port, which
 --safe-mode skips. Every subscription a probe creates is unsubscribed,
 with the credential it was created with, before the check returns.
 
+When the scan already started --oast, and --safe-mode is off, two more
+subscriptions go to that listener. One is answered 200 without echoing
+a verification challenge. The other is a 302 to a second token on the
+same listener. --safe-mode skips both. The check does not bind a listener
+of its own.
+
 The check also reads the catalog it already fetched and one poll taken
 with the scan's credential. Catalog text uses the schema credential
 tier. Polled data uses the content tier.
@@ -22,6 +28,7 @@ import base64
 import json
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -31,6 +38,7 @@ from mcpnuke.checks.base import time_check
 from mcpnuke.checks.routing_header_binding import _rpc_body
 from mcpnuke.checks.tool_probes import _build_safe_args
 from mcpnuke.core.models import ProbeOpts, TargetResult
+from mcpnuke.core.oast import Callback, CanaryListener
 from mcpnuke.core.protocol import STATELESS, inject_meta
 from mcpnuke.core.transports.base import HTTPCapableSession, MCPSessionProtocol
 from mcpnuke.patterns.credentials import CONTENT_CREDENTIALS, SCHEMA_CREDENTIALS, find_credential
@@ -48,6 +56,7 @@ _LOOPBACK_CALLBACK: str = "https://127.0.0.1:1/mcpnuke-probe"
 _TTL_MS: int = 60000
 _SSRF_TAXONOMY_ID: str = "MCP-T06"
 _EVIDENCE_CHARS: int = 120
+_OAST_WAIT_SECONDS: float = 2.0
 
 
 @dataclass(frozen=True)
@@ -145,15 +154,78 @@ def check_events_extension(
         events = _events(session.call("events/list", _declare({}), retries=0))
         webhook = _event_with(events, "webhook")
         if webhook is not None:
-            _probe_webhook(session, result, webhook, bool(opts.get("safe_mode")))
+            listener = opts.get("oast")
+            wait = float(opts.get("oast_wait", _OAST_WAIT_SECONDS))
+            _probe_webhook(session, result, webhook, bool(opts.get("safe_mode")), listener, wait)
         poll = _event_with(events, "poll")
         if poll is not None and not result.scanned_anonymously():
             _probe_poll(session, result, poll)
         _probe_content(session, result, events, poll)
 
 
+def _is_verification(hit: Callback) -> bool:
+    """A SEP-3415 verification envelope. Any other POST is a delivery."""
+    if hit.method != "POST":
+        return False
+    try:
+        body = json.loads(hit.body)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(body, dict) or body.get("type") != "verification":
+        return False
+    challenge = body.get("challenge")
+    return isinstance(challenge, str) and challenge != ""
+
+
+def _probe_delivery(
+    result: TargetResult,
+    event: dict[str, Any],
+    oast: CanaryListener,
+    wait: float,
+    subscribe: Callable[[str, str], dict[str, Any] | None],
+) -> None:
+    """One missing-challenge probe and one redirect probe. Findings are separate."""
+    name = str(event["name"])
+    token = oast.issue()
+    reply = subscribe(oast.url_for(token), _secret())
+    hits = oast.await_hits(token, wait=wait)
+    delivered = any(hit.method == "POST" and not _is_verification(hit) for hit in hits)
+    if _succeeded(reply) or delivered:
+        result.add(
+            "events_extension",
+            "MEDIUM",
+            "Webhook activates without endpoint verification",
+            "SEP-3415 says a server must not activate a webhook until the "
+            "endpoint echoes the verification challenge. This server accepted "
+            "the subscription, or POSTed something other than that envelope, "
+            "and the listener did not echo a challenge.",
+            evidence=f"event={name}",
+        )
+    first = oast.issue()
+    second = oast.issue()
+    oast.set_reply(first, 302, {"Location": oast.url_for(second)})
+    subscribe(oast.url_for(first), _secret())
+    if oast.await_hits(second, wait=wait):
+        result.add(
+            "events_extension",
+            "HIGH",
+            "Webhook delivery followed a redirect",
+            "SEP-3415 forbids a webhook request from following a redirect, "
+            "because the Location can name an internal address. This server "
+            "followed one. The probe's Location pointed at the scan's own "
+            "listener, not at an internal address.",
+            evidence=f"event={name} followed redirect to listener",
+            taxonomy_id=_SSRF_TAXONOMY_ID,
+        )
+
+
 def _probe_webhook(
-    session: MCPSessionProtocol, result: TargetResult, event: dict[str, Any], safe_mode: bool
+    session: MCPSessionProtocol,
+    result: TargetResult,
+    event: dict[str, Any],
+    safe_mode: bool,
+    oast: CanaryListener | None,
+    oast_wait: float,
 ) -> None:
     name = str(event["name"])
     args = _build_safe_args(event)
@@ -229,6 +301,8 @@ def _probe_webhook(
                 "response oracle for any URL a caller names.",
                 evidence=f"event={name} reason={leaked!r}",
             )
+        if oast is not None and not safe_mode:
+            _probe_delivery(result, event, oast, oast_wait, subscribe)
     finally:
         for sub in created:
             params = {"name": name, "arguments": args, "delivery": {"url": sub.url}}
