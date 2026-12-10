@@ -46,6 +46,15 @@ _AWAIT_POLL_SECONDS: float = 0.05
 
 
 @dataclass(frozen=True)
+class _Reply:
+    """One canned answer for a single issued token."""
+
+    status: int
+    headers: tuple[tuple[str, str], ...]
+    body: bytes
+
+
+@dataclass(frozen=True)
 class Callback:
     """One request that arrived for an issued token."""
 
@@ -71,9 +80,10 @@ class _Handler(BaseHTTPRequestHandler):
     def _record(self, method: str) -> None:
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(min(length, _MAX_BODY_BYTES)) if length > 0 else b""
+        token = self._listener._token_in(self.path)
         self._listener._record(
             Callback(
-                token=self._listener._token_in(self.path),
+                token=token,
                 method=method,
                 path=self.path,
                 headers={k: v for k, v in self.headers.items()},
@@ -81,13 +91,22 @@ class _Handler(BaseHTTPRequestHandler):
                 peer=self.client_address[0] if self.client_address else "",
             )
         )
-        # Always 200: a sink that retries on failure would double-count, and an
-        # error might discourage the very callback being measured.
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain")
-        self.send_header("Content-Length", "2")
+        reply = self._listener._reply_for(token)
+        if reply is None:
+            # Default 200: a sink that retries on failure would double-count, and an
+            # error might discourage the very callback being measured.
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+            return
+        self.send_response(reply.status)
+        for key, value in reply.headers:
+            self.send_header(key, value)
+        self.send_header("Content-Length", str(len(reply.body)))
         self.end_headers()
-        self.wfile.write(b"ok")
+        self.wfile.write(reply.body)
 
     def do_GET(self) -> None:
         self._record("GET")
@@ -137,6 +156,7 @@ class CanaryListener:
         self._lock = threading.Lock()
         self._callbacks: list[Callback] = []
         self._issued: set[str] = set()
+        self._replies: dict[str, _Reply] = {}
 
     # ── lifecycle ─────────────────────────────────────────────────────
 
@@ -196,6 +216,26 @@ class CanaryListener:
 
     def url_for(self, token: str) -> str:
         return f"{self.base_url}/{token}"
+
+    def set_reply(
+        self,
+        token: str,
+        status: int,
+        headers: dict[str, str] | None = None,
+        body: bytes = b"",
+    ) -> None:
+        """Answer later requests for *token* with this status instead of 200.
+
+        A token with no reply keeps the default ``200`` / ``ok``. Exfil and
+        chain replay never call this.
+        """
+        reply = _Reply(status, tuple((headers or {}).items()), body)
+        with self._lock:
+            self._replies[token] = reply
+
+    def _reply_for(self, token: str) -> _Reply | None:
+        with self._lock:
+            return self._replies.get(token)
 
     # ── observation ───────────────────────────────────────────────────
 

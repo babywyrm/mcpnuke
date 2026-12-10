@@ -11,6 +11,7 @@ import pytest
 from mcpnuke.checks.events_extension import check_events_extension
 from mcpnuke.core.enumerator import enumerate_server
 from mcpnuke.core.models import Finding, ProbeOpts, TargetResult
+from mcpnuke.core.oast import CanaryListener
 from mcpnuke.core.protocol import LEGACY, STATELESS
 from mcpnuke.core.session import detect_transport
 from tests.owasp_lab import start_owasp_lab
@@ -257,3 +258,23 @@ class TestGate:
         session = _Recorder({"events/list": listed})
         check_events_extension(session, _result(_ADVERTISED))
         assert session.calls == ["events/list", "events/poll"]
+
+
+class TestCanaryReply:
+    def test_unset_token_answers_ok(self) -> None:
+        with CanaryListener(host="127.0.0.1", advertised_host="127.0.0.1") as oast:
+            url = oast.url_for(oast.issue())
+            reply = httpx.get(url, timeout=2, follow_redirects=False)
+        assert (reply.status_code, reply.text) == (200, "ok")
+
+    def test_set_reply_is_sent_for_that_token_only(self) -> None:
+        with CanaryListener(host="127.0.0.1", advertised_host="127.0.0.1") as oast:
+            aimed = oast.issue()
+            other = oast.issue()
+            target = oast.url_for(other)
+            oast.set_reply(aimed, 302, {"Location": target})
+            redirected = httpx.get(oast.url_for(aimed), timeout=2, follow_redirects=False)
+            plain = httpx.get(target, timeout=2, follow_redirects=False)
+        assert redirected.status_code == 302
+        assert redirected.headers["Location"] == target
+        assert (plain.status_code, plain.text) == (200, "ok")
