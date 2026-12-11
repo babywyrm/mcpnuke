@@ -31,8 +31,14 @@ All notable changes to this submodule are documented here.
 
 ### Changed
 
-- **httpx 0.29.0, anthropic 2.17.0, and boto3 1.44.18.** The open
-  Dependabot updates, taken at the current releases. httpx 0.29.0 does
+- **fastapi 0.165.2, types-pyyaml 6.0.12.20261206, boto3 1.44.23, and
+  setup-uv 10.4.2.** The open Dependabot updates. fastapi stays on the
+  0.165 patch line so the runner does not pick up the 0.166 lifespan
+  work. boto3 is the current 1.44 release, past the pull request's
+  1.44.19 pin. setup-uv 10.4.2 is a mirror-fallback fix this repo does
+  not hit.
+- **httpx 0.29.0 and anthropic 2.17.0.** The open Dependabot
+  updates, taken at the current releases. httpx 0.29.0 does
   not fix CVE-2026-142228 (unbounded response decompression). No
   release does. The fix is still an open pull request on encode/httpx.
 - **`owasp_llm` follows the 2026 edition.** The OWASP LLM Top 10 2026
