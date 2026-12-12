@@ -4,6 +4,8 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+## [6.23.0] - 2026-12-11
+
 ### Added
 
 - **`--owasp-agentic`.** Findings mapped onto the OWASP Top 10 for
