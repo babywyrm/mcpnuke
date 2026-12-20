@@ -21,6 +21,13 @@ All notable changes to this submodule are documented here.
   used to return from the whole check and skip the rest of the catalog.
 - **`deep_rug_pull` respects `--safe-mode`.** It invoked every sampled
   tool, including exec and run tools the other probes skip.
+- **Ordinary MCP names stay quiet.** Bare `system` and `request` no
+  longer mark `get_system_time` or `get_role_request` as shell or
+  network. Markdown backticks around a parameter name are not code
+  execution. SSRF URL params match tokens, so `request_id` is not a
+  fetch surface. An echoed probe URL is not cloud metadata.
+- **`--fast --oast` keeps `ssrf_probe`.** The OAST listener is useless
+  for SSRF if `--fast` still skips the probe.
 
 ### Changed
 

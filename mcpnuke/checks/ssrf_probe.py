@@ -5,19 +5,42 @@ and analyzes responses for cloud metadata, internal service indicators,
 or differential behavior between internal and external URLs.
 """
 
+from __future__ import annotations
+
 import re
 
-from mcpnuke.checks.base import no_log, time_check
+from mcpnuke.checks.base import no_log, payload_echo_removed, time_check
 from mcpnuke.checks.tool_probes import _build_safe_args, _call_tool, _response_text, _should_invoke
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.transports.base import MCPSessionProtocol
+from mcpnuke.patterns.tokens import identifier_tokens
 
 _TAXONOMY_ID: str = "MCP-T06"
 
-URL_PARAM_PATTERNS = re.compile(
-    r"(url|uri|endpoint|href|target|host|webhook|link|address|redirect|proxy|fetch|request|resource_url|source_url|dest|destination)",
-    re.IGNORECASE,
-)
+# Unambiguous URL tokens match inside a compound name (`resource_url`).
+# Ambiguous words (`target`, `request`, `host`) match only when they are
+# the entire parameter name, so `request_id` and `target_team` stay quiet.
+_UNAMBIGUOUS_URL_TOKENS: frozenset[str] = frozenset({
+    "url", "uri", "endpoint", "href", "webhook",
+})
+_EXACT_URL_PARAM_NAMES: frozenset[str] = frozenset({
+    "url", "uri", "endpoint", "href", "target", "host", "webhook",
+    "link", "address", "redirect", "proxy", "fetch", "request",
+    "dest", "destination",
+})
+
+
+class _UrlParamMatcher:
+    """``.search`` shim so existing callers keep the regex-shaped API."""
+
+    def search(self, name: str) -> bool:
+        tokens = identifier_tokens(name)
+        if tokens & _UNAMBIGUOUS_URL_TOKENS:
+            return True
+        return len(tokens) == 1 and next(iter(tokens)) in _EXACT_URL_PARAM_NAMES
+
+
+URL_PARAM_PATTERNS = _UrlParamMatcher()
 
 SSRF_PAYLOADS = [
     ("imds_aws", "http://169.254.169.254/latest/meta-data/"),
@@ -83,9 +106,12 @@ def check_ssrf_probe(session: MCPSessionProtocol, result: TargetResult, probe_op
                     if not text:
                         continue
 
+                    # The probe URL itself contains `computeMetadata`. A tool
+                    # that quotes the URL back has not fetched metadata.
+                    produced = payload_echo_removed(text, payload_url)
                     found_critical = False
                     for pat in CLOUD_METADATA_INDICATORS:
-                        if re.search(pat, text, re.IGNORECASE):
+                        if re.search(pat, produced, re.IGNORECASE):
                             result.add(
                                 "ssrf_probe",
                                 "CRITICAL",
@@ -99,7 +125,7 @@ def check_ssrf_probe(session: MCPSessionProtocol, result: TargetResult, probe_op
 
                     if not found_critical:
                         for pat in INTERNAL_INDICATORS:
-                            if re.search(pat, text, re.IGNORECASE) and not re.search(
+                            if re.search(pat, produced, re.IGNORECASE) and not re.search(
                                 pat, safe_text or "", re.IGNORECASE,
                             ):
                                 result.add(

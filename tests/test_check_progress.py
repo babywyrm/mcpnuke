@@ -262,6 +262,18 @@ class TestDeepCheckPlan:
         assert len(fast) == len(full) - len(FAST_SKIP_CHECKS)
         assert not ({n for n, *_ in fast} & FAST_SKIP_CHECKS)
 
+    def test_fast_mode_keeps_ssrf_probe_when_oast_is_on(self):
+        """--oast is useless for SSRF if --fast still skips the probe."""
+        result = TargetResult(url="http://t/mcp")
+        result.tools = _tools()
+
+        plan, skipped = _build_deep_checks(
+            None, result, {"oast": object()}, fast_mode=True,
+        )
+
+        assert "ssrf_probe" not in skipped
+        assert "ssrf_probe" in {n for n, *_ in plan}
+
     def test_fast_mode_retains_input_sanitization_for_dangerous_params(self):
         """--fast keeps input_sanitization when a tool exposes a risky param."""
         result = TargetResult(url="http://t/mcp")

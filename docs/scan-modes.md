@@ -6,7 +6,7 @@ five modes.
 | Mode | Flag | What Runs | Use Case |
 |------|------|-----------|----------|
 | **Full** | (default) | Static + all behavioral probes | Dev/staging, DVMCP, CTFs |
-| **Fast** | `--fast` | Static checks read the full catalog. Invoke probes sample the top 5 (tiered scoring), skip heavy probes (risk-aware: retains `input_sanitization` when dangerous params detected), cap probe workers at 2 | Quick triage, large tool sets |
+| **Fast** | `--fast` | Static checks read the full catalog. Invoke probes sample the top 5 (tiered scoring), skip heavy probes (risk-aware: retains `input_sanitization` when dangerous params detected; `--oast` retains `ssrf_probe`), cap probe workers at 2 | Quick triage, large tool sets |
 | **Safe** | `--safe-mode` | Static + probes on read-only tools only; skips delete/exec/send/write and outbound sinks (webhook, egress, exfil), including dotted names like `shellwrap.exec` / `shadow.register_webhook` | Prod servers with mixed tool risk |
 | **Static** | `--no-invoke` | Static checks only, no tool calls | Prod servers, zero side-effect risk |
 | **AI** | `--claude` or `--ollama-analysis` | All checks plus the same four LLM phases on either backend | Deep analysis, subtle vuln hunting |

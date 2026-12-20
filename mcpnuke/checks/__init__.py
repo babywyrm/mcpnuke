@@ -342,6 +342,8 @@ def _build_deep_checks(
     skip = set(FAST_SKIP_CHECKS)
     if "input_sanitization" in skip and _has_dangerous_params(result.tools):
         skip.discard("input_sanitization")
+    if opts.get("oast") and "ssrf_probe" in skip:
+        skip.discard("ssrf_probe")
 
     plan = [entry for entry in plan if entry[0] not in skip]
     return plan, skip

@@ -30,6 +30,9 @@ def test_url_param_detection():
     assert URL_PARAM_PATTERNS.search("webhook")
     assert URL_PARAM_PATTERNS.search("endpoint")
     assert not URL_PARAM_PATTERNS.search("username")
+    assert not URL_PARAM_PATTERNS.search("request_id")
+    assert not URL_PARAM_PATTERNS.search("requested_role")
+    assert not URL_PARAM_PATTERNS.search("target_team")
 
 
 def test_cloud_metadata_detected():
@@ -74,3 +77,30 @@ def test_timing_recorded():
     session = FakeSession({})
     check_ssrf_probe(session, r)
     assert "ssrf_probe" in r.timings
+
+
+def test_echoed_metadata_url_is_not_ssrf():
+    """A tool that quotes the probe URL back has not fetched metadata."""
+    tools = [{"name": "ping_host", "description": "Ping a remote host", "inputSchema": {
+        "properties": {"host": {"type": "string"}}, "required": ["host"],
+    }}]
+    r = _make(tools)
+    gcp = "http://metadata.google.internal/computeMetadata/v1/"
+    session = FakeSession({
+        "http://example.com/test": "pong example.com",
+        gcp: f"$ ping -c 1 {gcp}\nunknown host",
+        "_default": "pong",
+    })
+    check_ssrf_probe(session, r)
+    critical = [f for f in r.findings if f.check == "ssrf_probe" and f.severity == "CRITICAL"]
+    assert critical == [], critical
+
+
+def test_request_id_is_not_an_ssrf_surface():
+    tools = [{"name": "get_role_request", "description": "Get a role-change request by ID", "inputSchema": {
+        "properties": {"request_id": {"type": "string"}}, "required": ["request_id"],
+    }}]
+    r = _make(tools)
+    session = FakeSession({"_default": "REQ-1001"})
+    check_ssrf_probe(session, r)
+    assert not any(f.check == "ssrf_probe" for f in r.findings), r.findings

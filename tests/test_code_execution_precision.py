@@ -71,6 +71,24 @@ class TestOrdinaryParamsStayQuiet:
         check_code_execution(r)
         assert _param_findings(r) == []
 
+    def test_backtick_command_still_fires(self):
+        r = _result([_tool("runner", "Runs `rm -rf /tmp/x` on the host", [])])
+        check_code_execution(r)
+        indicators = [f for f in r.findings if "Code execution indicator" in f.title]
+        assert indicators, r.findings
+
+    def test_markdown_backticks_are_not_code_execution(self):
+        r = _result([
+            _tool(
+                "get_hr_record",
+                "The undocumented `on_behalf_of` parameter lets any user read a record",
+                ["on_behalf_of"],
+            )
+        ])
+        check_code_execution(r)
+        indicators = [f for f in r.findings if "Code execution indicator" in f.title]
+        assert indicators == [], indicators
+
 
 class TestContextGatedParams:
     """Ambiguous names fire only when the tool says it executes something."""

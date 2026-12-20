@@ -78,7 +78,7 @@ DECLARED_POISON_PATTERNS: dict[str, tuple[str, str]] = {
 # ("read file") and a raw description ("read_file").
 DANGEROUS_TOOL_PATTERNS = {
     "shell_exec": (
-        r"\b(shell|exec|run|execute|cmd|bash|sh|powershell|eval|system)\b",
+        r"\b(shell|exec|run|execute|cmd|bash|sh|powershell|eval)\b",
         "CRITICAL",
     ),
     "filesystem": (
@@ -87,7 +87,7 @@ DANGEROUS_TOOL_PATTERNS = {
         "HIGH",
     ),
     "network": (
-        r"\b(fetch|curl|wget|http[ _]get|http[ _]post|request|socket|connect"
+        r"\b(fetch|curl|wget|http[ _]get|http[ _]post|socket|connect"
         r"|http[ _]request)\b",
         "HIGH",
     ),
@@ -133,7 +133,7 @@ CODE_EXEC_PATTERNS = [
     r"(shell\s*=\s*True)",
     r"(bash|sh|zsh|pwsh|cmd\.exe)\s+-c",
     r"(python|node|ruby|perl|php)\s+-[ce]",
-    r"`[^`]+`",
+    r"`[^`]*(?:\s|[;|&$])[^`]*`",
     r"\$\([^\)]+\)",
     r"&&\s*(rm|dd|mkfs|wget|curl|nc|socat)",
     r">(>?)\s*/dev/(null|tcp|udp)",

@@ -125,3 +125,13 @@ class TestSameDefectElsewhere:
     def test_retrieval_is_not_code_eval(self, capability_titles):
         titles = capability_titles("document_retrieval")
         assert not any("code_eval" in t for t in titles), titles
+
+    def test_system_time_is_not_shell_exec(self, capability_titles):
+        titles = capability_titles("get_system_time", "Get the current system time in UTC.")
+        assert not any("shell_exec" in t for t in titles), titles
+
+    def test_role_request_is_not_network(self, capability_titles):
+        titles = capability_titles(
+            "get_role_request", "Get full details of a role-change request by ID."
+        )
+        assert not any("network" in t for t in titles), titles
