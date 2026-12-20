@@ -10,6 +10,9 @@ All notable changes to this submodule are documented here.
   caller or owner parameter is MEDIUM. Two neighboring ids that both
   return distinct records are HIGH, or CRITICAL when the body carries
   a credential or an `approval_token` / `password` / `secret` field.
+- **`jwt_from_output`.** A JWT leaked in `server_info` or tool output
+  is graded with the existing algorithm, claims, TTL, and weak-key
+  checks. The token is not replayed.
 
 ### Fixed
 

@@ -54,6 +54,7 @@ from mcpnuke.checks.jwt_boundary import (
     check_jwt_audience_target_match,
     check_jwt_cross_role_replay,
 )
+from mcpnuke.checks.jwt_from_output import check_jwt_from_output
 from mcpnuke.checks.jwt_validation import (
     check_jwt_algorithm,
     check_jwt_audience,
@@ -235,6 +236,7 @@ _STATIC_CHECK_NAMES: tuple[str, ...] = (
     "exfil_flow",
     "k8s_chain_probe",
     "object_idor",
+    "jwt_from_output",
 )
 
 _JWT_CHECK_NAMES: tuple[str, ...] = (
@@ -596,6 +598,13 @@ def run_all_checks(
     _run("exfil_flow", check_exfil_flow, result, session=session, probe_opts=opts)
     _run("k8s_chain_probe", k8s_chain_probe, result)
     _run("object_idor", check_object_idor, result)
+    _run(
+        "jwt_from_output",
+        check_jwt_from_output,
+        result,
+        session=session,
+        probe_opts=opts,
+    )
 
     # JWT hardening checks (only when auth token is present)
     if has_jwt:

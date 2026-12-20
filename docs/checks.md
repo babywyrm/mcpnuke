@@ -1,7 +1,7 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-108 checks in total: 83 in the check inventory in `mcpnuke/checks/__init__.py`,
+109 checks in total: 84 in the check inventory in `mcpnuke/checks/__init__.py`,
 plus the 25 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
@@ -153,11 +153,13 @@ but also attempts a live canary transfer when invocation is allowed.
 | `host_network_loopback` | HIGH | `127.0.0.1`, `localhost`, `0.0.0.0` or `hostNetwork` references, suggesting a bridge to node-local services. MCP-T58 |
 | `k8s_chain_probe` | MEDIUM | Cross-namespace chain opportunity: read-capable and write-capable K8s tools with namespace parameters present, enabling lateral movement chains. MCP-T57 |
 | `object_idor` | MEDIUM | A tool that takes an object id (`request_id`, `record_id`, `user_id` on a get/lookup/read/fetch, …) and names no caller or owner. `--no-invoke` still reports the surface. MCP-T20 |
+| `jwt_from_output` | CRITICAL–LOW | Grades JWTs found in `server_info`, and in tool or resource bodies when invocation is on. Finding names stay `jwt_algorithm`, `jwt_issuer`, `jwt_audience`, `jwt_token_id`, `jwt_ttl`, `jwt_weak_key`. Titles say the token came from output. The leaked token is never written to the scan credential, never sent back, and never used for DPoP. `response_credentials` still reports the leak. MCP-T26 |
 
 ### Token & Identity Checks (JWT)
 
-These run only when a token is present, decoded from the token the scan
-authenticates with.
+The presented-token checks run only when a token is present, decoded from
+the token the scan authenticates with. `jwt_from_output` always runs and
+can emit the same `jwt_*` finding names for a token found in output.
 
 | Check | Severity | What It Detects |
 |-------|----------|----------------|
