@@ -4,6 +4,13 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Single-target scans run same-server shadowing.** `--targets` with
+  one URL and `--watch` with one URL call `scan_target`, which skipped
+  `run_cross_target_checks`. Confusable names on that one server were
+  invisible unless a second target was added.
+
 ### Changed
 
 - **fastapi 0.168.3, anthropic 2.23.0, ruff 0.17.8, and

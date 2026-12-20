@@ -295,6 +295,9 @@ def scan_target(
         log=_log,
     )
 
+    from mcpnuke.checks import run_cross_target_checks
+    run_cross_target_checks([result], verbose=verbose)
+
     _run_ai_analysis(session, result, opts, _log)
     if profile := opts.get("profile"):
         attribute_findings(profile, [result])
