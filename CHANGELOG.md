@@ -17,6 +17,10 @@ All notable changes to this submodule are documented here.
   A leftover indicator that is only a reused token from that echo is
   not compliance either. `tool_response_injection` still reports the
   conduit. Error echoes keep the existing downgrade.
+- **`command_injection_broad` probes every tool.** One confirmed hit
+  used to return from the whole check and skip the rest of the catalog.
+- **`deep_rug_pull` respects `--safe-mode`.** It invoked every sampled
+  tool, including exec and run tools the other probes skip.
 
 ### Changed
 

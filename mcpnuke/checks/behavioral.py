@@ -8,7 +8,7 @@ import time
 from typing import Any
 
 from mcpnuke.checks.base import no_log, time_check
-from mcpnuke.checks.tool_probes import _response_text
+from mcpnuke.checks.tool_probes import _response_text, _should_invoke
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.terminal import escape
 from mcpnuke.core.transports.base import MCPSessionProtocol
@@ -125,7 +125,8 @@ def check_deep_rug_pull(session: MCPSessionProtocol, result: TargetResult, probe
             text = f"{name} {desc}"
             return 0 if any(kw in text for kw in _PRIORITY_KEYWORDS) else 1
 
-        probe_tools = sorted(before.values(), key=_priority)[:12]
+        invokable = [t for t in before.values() if _should_invoke(t, opts)]
+        probe_tools = sorted(invokable, key=_priority)[:12]
         total_probes = len(probe_tools) * calls_per_tool
         probe_num = 0
         _log(

@@ -143,3 +143,38 @@ class TestDeepRugPullPrioritySorting:
             if len(c.args) > 1 and isinstance(c.args[1], dict) and "name" in c.args[1]:
                 tool_call_names.add(c.args[1]["name"])
         assert len(tool_call_names) == 12
+
+
+def test_safe_mode_does_not_invoke_dangerous_tools():
+    """--safe-mode must skip exec/run tools here the same way other probes do."""
+    from unittest.mock import MagicMock
+
+    session = MagicMock()
+    tools_list = [
+        {
+            "name": "run_command",
+            "description": "Run a shell command",
+            "inputSchema": {"properties": {"command": {"type": "string"}}},
+        },
+        {
+            "name": "get_weather",
+            "description": "Get weather for a city",
+            "inputSchema": {"properties": {"city": {"type": "string"}}},
+        },
+    ]
+    session.call.return_value = {"result": {"tools": tools_list}}
+
+    r = TargetResult(url="http://test")
+    r.tools = tools_list
+
+    from mcpnuke.checks.behavioral import check_deep_rug_pull
+
+    check_deep_rug_pull(session, r, probe_opts={"probe_calls": 1, "safe_mode": True})
+
+    called = [
+        c.args[1]["name"]
+        for c in session.call.call_args_list
+        if len(c.args) > 1 and isinstance(c.args[1], dict) and "name" in c.args[1]
+    ]
+    assert "run_command" not in called, called
+    assert "get_weather" in called, called

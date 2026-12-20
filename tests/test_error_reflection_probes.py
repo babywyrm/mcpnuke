@@ -342,3 +342,28 @@ class TestCommandInjectionBroad:
         session.call.side_effect = _call
         check_command_injection_broad(session, r, {"error_reflection": "downgrade"})
         assert _sev(r, "command_injection_broad") == [], r.findings
+
+    def test_a_later_tool_is_still_probed_after_the_first_hit(self):
+        """One confirmed hit must not skip the rest of the catalog."""
+        r = TargetResult(url="http://fixture.example/mcp")
+        r.tools = [
+            self._searchy_tool(),
+            _tool(name="lookup_user", param="user_id"),
+        ]
+
+        def _call(method, params=None, **_kwargs):
+            name = (params or {}).get("name")
+            args = (params or {}).get("arguments") or {}
+            sent = " ".join(str(v) for v in args.values())
+            if name == "search_docs":
+                text = "sh: 1: nosuchcmd: not found"
+            else:
+                text = f"shell ran: {sent} MCPNUKE_T05_SEMICOLON"
+            return {"result": {"content": [{"text": text}], "isError": False}}
+
+        session = MagicMock()
+        session.call.side_effect = _call
+        check_command_injection_broad(session, r, {"error_reflection": "downgrade"})
+        titles = [f.title for f in r.findings if f.check == "command_injection_broad"]
+        assert any("search_docs" in t for t in titles), titles
+        assert any("lookup_user" in t for t in titles), titles

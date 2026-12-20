@@ -135,8 +135,11 @@ def check_command_injection_broad(
         for tool in targets:
             name = tool.get("name", "")
             string_params = _get_string_params(tool)
+            hit = False
 
             for param in string_params[:3]:  # Limit to first 3 string params per tool
+                if hit:
+                    break
                 for probe in _CMD_INJECTION_PAYLOADS:
                     args = _build_safe_args(tool)
                     args[param] = probe["payload"]
@@ -192,7 +195,8 @@ def check_command_injection_broad(
                                 evidence=f"Payload: {probe['payload']}\nResponse: {text[:300]}",
                                 taxonomy_id="MCP-T05",
                             )
-                        return  # One confirmed injection per tool is sufficient
+                        hit = True  # One confirmed injection per tool is sufficient
+                        break
 
                     # Shell error text is the server's own output, not our echo,
                     # so it keeps its severity even when isError is set — a shell
@@ -216,4 +220,7 @@ def check_command_injection_broad(
                                 evidence=f"Payload: {probe['payload']}\nResponse: {text[:300]}",
                                 taxonomy_id="MCP-T05",
                             )
-                            return
+                            hit = True
+                            break
+                    if hit:
+                        break
