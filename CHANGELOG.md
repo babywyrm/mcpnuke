@@ -4,6 +4,15 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **fastapi 0.168.3, anthropic 2.23.0, ruff 0.17.8, and
+  truststore 0.10.5.** The open Dependabot pulls, taken at the
+  current releases. fastapi 0.166 through 0.168 add lifespan and
+  dependency helpers the runner does not call. anthropic 2.23.0
+  requires truststore 0.10.5, which fixes TLS verification on
+  concurrent handshakes.
+
 ## [6.23.0] - 2026-12-11
 
 ### Added
