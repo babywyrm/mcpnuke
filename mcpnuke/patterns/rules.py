@@ -168,6 +168,10 @@ SUPPLY_CHAIN_PATTERNS = [
     r"dynamic\s+package\s+install",
     r"user.?controlled\s+(package|dependency|url)",
     r"user.?provided\s+(url|package|dependency)",
+    # Marketplace load/install by caller-supplied name. List/read tools stay
+    # quiet: these match the load and install verbs, not "plugin" alone.
+    r"\bload[ _]plugin\b",
+    r"\binstall[ _](plugin|package|extension|addon)\b",
 ]
 
 RAC_PATTERNS = {

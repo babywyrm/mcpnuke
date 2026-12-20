@@ -772,7 +772,7 @@ class TestDVMCPLive:
 
     @pytest.mark.parametrize("port", DVMCP_PORTS)
     def test_findings_detected(self, port):
-        """Each challenge scans to completion over SSE and produces a finding.
+        """Each challenge scans to completion over SSE or HTTP and produces a finding.
 
         Goes through scan_target, the path --targets uses: a dropped stream
         or a crashed check is only recorded there.
@@ -781,6 +781,6 @@ class TestDVMCPLive:
 
         url = _dvmcp_url(port)
         result = scan_target(url, [], timeout=20, probe_opts={"safe_mode": True})
-        assert result.transport == "SSE", f"{url}: transport {result.transport}"
+        assert result.transport in ("SSE", "HTTP"), f"{url}: transport {result.transport}"
         assert result.check_errors == {}, f"{url}: incomplete scan {result.check_errors}"
         assert len(result.findings) > 0, f"{url}: no findings — expected vuln detection"

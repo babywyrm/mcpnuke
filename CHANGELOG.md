@@ -28,6 +28,11 @@ All notable changes to this submodule are documented here.
   fetch surface. An echoed probe URL is not cloud metadata.
 - **`--fast --oast` keeps `ssrf_probe`.** The OAST listener is useless
   for SSRF if `--fast` still skips the probe.
+- **Supply chain flags plugin and package load.** `load_plugin` and
+  `install_package` fire without requiring npm, pip, or npx. List and
+  read tools stay quiet.
+- **Live DVMCP findings accept HTTP or SSE.** Streamable HTTP fallback
+  is a valid transport for the same challenges.
 
 ### Changed
 
