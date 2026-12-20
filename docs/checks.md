@@ -107,7 +107,7 @@ but also attempts a live canary transfer when invocation is allowed.
 | `token_theft` | CRITICAL–HIGH | Tools that accept or forward credentials as parameters. MCP-T21 |
 | `supply_chain` | CRITICAL | Dynamic package install from user-controlled URLs |
 | `schema_risks` (finding: `schema_risk`) | CRITICAL–MEDIUM | Command params, unbounded strings, freeform objects |
-| `tool_shadowing` | HIGH–MEDIUM | Tool names that collide with common tools or other servers. MCP-T03 |
+| `tool_shadowing` | HIGH–MEDIUM | Tool names that collide with common tools or other servers. Same-server confusable names stay. A cross-target collision stays when two different catalogs share a name. Replica catalogs and overlap that is only `login` / `logout` / `whoami` / `reset_challenge` / `health` / `ping` / `help` stay quiet. MCP-T03 |
 | `prompt_leakage` | HIGH | Tools that may echo, log, or expose internal prompts |
 | `rate_limit` | MEDIUM | Descriptions suggesting unbounded/unthrottled usage. MCP-T27 |
 | `webhook_persistence` | HIGH | Callback/webhook params or tool names enabling persistent re-injection |

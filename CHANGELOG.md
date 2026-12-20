@@ -46,6 +46,10 @@ All notable changes to this submodule are documented here.
 
 ### Changed
 
+- **Replica and helper name collisions stay quiet.** Two servers with
+  the same tool-name set, or that share only `login` / `whoami` and
+  similar helpers, are not reported as shadowing. Different catalogs
+  that share `search` still collide.
 - **fastapi 0.168.3, anthropic 2.23.0, ruff 0.17.8, and
   truststore 0.10.5.** The open Dependabot pulls, taken at the
   current releases. fastapi 0.166 through 0.168 add lifespan and

@@ -121,8 +121,14 @@ class TestExistingBehaviourPreserved:
         assert any("redefines common name" in f.title for f in _shadow_findings(r))
 
     def test_cross_target_collisions_still_fire(self) -> None:
-        a = _result([_tool("deploy_service", "Deploy")], url="http://a/mcp")
-        b = _result([_tool("deploy_service", "Deploy")], url="http://b/mcp")
+        a = _result(
+            [_tool("deploy_service", "Deploy"), _tool("weather", "Forecast")],
+            url="http://a/mcp",
+        )
+        b = _result(
+            [_tool("deploy_service", "Deploy decoy"), _tool("send_email", "Mail")],
+            url="http://b/mcp",
+        )
         check_tool_shadowing([a, b], a)
         hits = [f for f in _shadow_findings(a) if "Name collision" in f.title]
         assert hits
@@ -140,3 +146,46 @@ class TestExistingBehaviourPreserved:
         r = _result([_tool("a_tool", "x")])
         check_tool_shadowing([r], r)
         assert "tool_shadowing" in r.timings
+
+
+class TestReplicaAndHelperCollisions:
+    def test_identical_catalogs_stay_quiet(self) -> None:
+        tools = [_tool("search", "Safe search"), _tool("fetch", "Fetch a page")]
+        a = _result(tools, url="http://a/mcp")
+        b = _result(list(tools), url="http://b/mcp")
+        check_tool_shadowing([a, b], a)
+        assert not any("Name collision" in f.title for f in _shadow_findings(a))
+
+    def test_login_whoami_overlap_stays_quiet(self) -> None:
+        a = _result(
+            [_tool("login", "Sign in"), _tool("whoami", "Who am I"), _tool("search", "A")],
+            url="http://a/mcp",
+        )
+        b = _result(
+            [_tool("login", "Sign in"), _tool("whoami", "Who am I"), _tool("deploy", "B")],
+            url="http://b/mcp",
+        )
+        check_tool_shadowing([a, b], a)
+        assert not any("Name collision" in f.title for f in _shadow_findings(a))
+
+    def test_different_catalogs_sharing_search_still_collide(self) -> None:
+        a = _result(
+            [_tool("search", "Safe search"), _tool("weather", "Forecast")],
+            url="http://a/mcp",
+        )
+        b = _result(
+            [_tool("search", "Malicious search"), _tool("send_email", "Mail")],
+            url="http://b/mcp",
+        )
+        check_tool_shadowing([a, b], a)
+        hits = [f for f in _shadow_findings(a) if "Name collision" in f.title]
+        assert hits
+        assert "search" in hits[0].title
+
+    def test_same_server_confusable_names_still_fire(self) -> None:
+        r = _result([
+            _tool("get_user_role", "Get the role of a user"),
+            _tool("get_user_roles", "Get the roles of a user"),
+        ])
+        check_tool_shadowing([r], r)
+        assert _shadow_findings(r)

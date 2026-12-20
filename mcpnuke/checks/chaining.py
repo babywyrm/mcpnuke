@@ -33,6 +33,16 @@ _MIN_CONFUSABLE_LEN: int = 6
 # A near-identical description turns name ambiguity into a deliberate decoy.
 _DESCRIPTION_ECHO_RATIO: float = 0.80
 _MAX_CONFUSABLE_PAIRS: int = 8
+# Independent servers that all ship these helpers are not shadowing each other.
+_GENERIC_HELPERS: frozenset[str] = frozenset({
+    "login",
+    "logout",
+    "whoami",
+    "reset_challenge",
+    "health",
+    "ping",
+    "help",
+})
 
 
 def _normalize_tool_name(name: str) -> str:
@@ -77,14 +87,20 @@ def check_tool_shadowing(
         for other in all_results:
             if other.url == result.url:
                 continue
-            dupes = my_names & {t["name"].lower() for t in other.tools}
-            if dupes:
-                _add(result,
-                    "tool_shadowing",
-                    "MEDIUM",
-                    f"Name collision with {other.url}: {sorted(dupes)}",
-                    taxonomy_id="MCP-T03",
-                )
+            other_names = {t["name"].lower() for t in other.tools}
+            dupes = my_names & other_names
+            if not dupes:
+                continue
+            if my_names == other_names:
+                continue
+            if dupes <= _GENERIC_HELPERS:
+                continue
+            _add(result,
+                "tool_shadowing",
+                "MEDIUM",
+                f"Name collision with {other.url}: {sorted(dupes)}",
+                taxonomy_id="MCP-T03",
+            )
 
         _flag_confusable_names(result)
 
