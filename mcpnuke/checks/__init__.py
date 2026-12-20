@@ -65,6 +65,7 @@ from mcpnuke.checks.jwt_validation import (
 from mcpnuke.checks.k8s_chain_probe import k8s_chain_probe
 from mcpnuke.checks.list_cache import check_list_cache
 from mcpnuke.checks.model_routing import check_model_routing
+from mcpnuke.checks.object_idor import check_object_idor, check_object_idor_probe
 from mcpnuke.checks.permissions import (
     check_excessive_permissions,
     check_schema_risks,
@@ -233,6 +234,7 @@ _STATIC_CHECK_NAMES: tuple[str, ...] = (
     "protected_resource_metadata",
     "exfil_flow",
     "k8s_chain_probe",
+    "object_idor",
 )
 
 _JWT_CHECK_NAMES: tuple[str, ...] = (
@@ -334,6 +336,7 @@ def _build_deep_checks(
         ("tool_output_poisoning_t02", check_tool_output_poisoning, (session, result), {"probe_opts": opts}),
         ("command_injection_broad_t05", check_command_injection_broad, (session, result), {"probe_opts": opts}),
         ("agentic_loop_behavioral_t10", check_agentic_loop_behavioral, (session, result), {"probe_opts": opts}),
+        ("object_idor_probe", check_object_idor_probe, (session, result), {"probe_opts": opts}),
     ]
 
     if not fast_mode:
@@ -592,6 +595,7 @@ def run_all_checks(
     )
     _run("exfil_flow", check_exfil_flow, result, session=session, probe_opts=opts)
     _run("k8s_chain_probe", k8s_chain_probe, result)
+    _run("object_idor", check_object_idor, result)
 
     # JWT hardening checks (only when auth token is present)
     if has_jwt:

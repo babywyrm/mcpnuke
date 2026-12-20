@@ -43,8 +43,8 @@ bearer on `/scans`. `/health` stays open.
 
 | Area | State |
 |------|-------|
-| Static metadata analysis (schema, permissions, credentials) | **Strong** — 51 static checks |
-| Behavioral probes (tool invocation, SSRF, injection, exfil) | **Strong** — 6 light + 24 deep probes |
+| Static metadata analysis (schema, permissions, credentials) | **Strong** — 52 static checks |
+| Behavioral probes (tool invocation, SSRF, injection, exfil) | **Strong** — 6 light + 25 deep probes |
 | AI-augmented analysis (Claude + Ollama) | **Strong** — 4-phase analysis, ensemble consensus; Phase 4 chain replay, cross-server steps, and trust sets as of 6.21.0 |
 | Transport security (JWT, DPoP, SSE) | **Strong** — 8 JWT, 3 DPoP, 1 SSE |
 | Lane coverage (5 identity lanes) | **All 5 represented** |

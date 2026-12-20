@@ -4,6 +4,13 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`object_idor` and `object_idor_probe`.** A get-by-id tool with no
+  caller or owner parameter is MEDIUM. Two neighboring ids that both
+  return distinct records are HIGH, or CRITICAL when the body carries
+  a credential or an `approval_token` / `password` / `secret` field.
+
 ### Fixed
 
 - **Single-target scans run same-server shadowing.** `--targets` with

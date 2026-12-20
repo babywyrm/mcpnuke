@@ -1,8 +1,8 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-106 checks in total: 82 in the check inventory in `mcpnuke/checks/__init__.py`,
-plus the 24 deep behavioral probes `_build_deep_checks()` assembles.
+108 checks in total: 83 in the check inventory in `mcpnuke/checks/__init__.py`,
+plus the 25 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
 
@@ -152,6 +152,7 @@ but also attempts a live canary transfer when invocation is allowed.
 | `cached_session_exposure` | MEDIUM | Session or cache identifier parameters — session fixation and token reuse surface. MCP-T57 |
 | `host_network_loopback` | HIGH | `127.0.0.1`, `localhost`, `0.0.0.0` or `hostNetwork` references, suggesting a bridge to node-local services. MCP-T58 |
 | `k8s_chain_probe` | MEDIUM | Cross-namespace chain opportunity: read-capable and write-capable K8s tools with namespace parameters present, enabling lateral movement chains. MCP-T57 |
+| `object_idor` | MEDIUM | A tool that takes an object id (`request_id`, `record_id`, `user_id` on a get/lookup/read/fetch, …) and names no caller or owner. `--no-invoke` still reports the surface. MCP-T20 |
 
 ### Token & Identity Checks (JWT)
 
@@ -207,6 +208,7 @@ back. All of them are skipped by `--no-invoke`.
 | `tool_output_poisoning_t02` (finding: `tool_output_poisoning`) | HIGH | Calls every invocable tool with safe arguments like `tool_response_injection`, but matches only the shared instruction-injection regexes, catching a tool whose *output* carries commands for whichever agent reads it. Narrower surface, one severity, tagged to the taxonomy. MCP-T02 |
 | `command_injection_broad_t05` (finding: `command_injection_broad`) | CRITICAL–LOW | Command injection through any string parameter, not just command-named ones. Shell error text keeps its HIGH even in a failed response — a shell errors *because* it parsed the payload — but a canary that only comes back inside a quoted rejection reports LOW. A successful echo of the payload is not injection. One hit stops probing that tool and continues to the next. MCP-T05 |
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
+| `object_idor_probe` | CRITICAL–HIGH | Two calls to a static `object_idor` candidate that differ only in the object id. Distinct successful records are HIGH; a payload that also carries a credential pattern or an `approval_token` / `password` / `secret` field is CRITICAL. Error, empty, identical echo, or a single success is not IDOR. `--safe-mode` skips dangerous candidates. MCP-T20 |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample
 (`--fast` is 5). Static checks read the enumerated catalog either way, so a
