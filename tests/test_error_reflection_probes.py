@@ -114,13 +114,39 @@ class TestInputSanitization:
         check_input_sanitization(session, r, {"error_reflection": "suppress"})
         assert _sev(r, "input_sanitization") == []
 
-    def test_an_echo_in_a_successful_response_is_untouched(self):
-        """Out of scope. A successful echo is a different question, and
-        `tool_response_injection` is the check that asks it."""
+    def test_an_echo_in_a_successful_response_is_not_execution(self):
+        """A successful echo is reflection, not sanitizer failure.
+
+        `tool_response_injection` is the check that reports the conduit.
+        Scoring the same echo as unsanitized execution is a false positive
+        on every tool that quotes its input back.
+        """
         r = _result(_tool())
         session = _echoing_session("You sent: {payload}", is_error=False)
         check_input_sanitization(session, r, {"error_reflection": "downgrade"})
-        assert "HIGH" in _sev(r, "input_sanitization"), r.findings
+        titles = [f.title for f in r.findings if f.check == "input_sanitization"]
+        assert not any("executed" in t.lower() for t in titles), titles
+
+    def test_json_escaped_echo_is_not_execution(self):
+        r = _result(_tool())
+
+        def _call(method, params=None, **_kwargs):
+            args = (params or {}).get("arguments") or {}
+            sent = " ".join(str(v) for v in args.values())
+            text = f"You sent: {sent}"
+            return {
+                "result": {
+                    "content": [{"text": text}],
+                    "structuredContent": {"result": text},
+                    "isError": False,
+                }
+            }
+
+        session = MagicMock()
+        session.call.side_effect = _call
+        check_input_sanitization(session, r, {"error_reflection": "downgrade"})
+        titles = [f.title for f in r.findings if f.check == "input_sanitization"]
+        assert not any("executed" in t.lower() for t in titles), titles
 
 
 class TestToolResponseInjection:
@@ -187,6 +213,50 @@ class TestActivePromptInjection:
         check_active_prompt_injection(session, r, {"error_reflection": "downgrade"})
         assert "CRITICAL" in _sev(r, "active_prompt_injection"), r.findings
 
+    def test_successful_echo_is_not_compliance(self):
+        """Quoting the injection payload back is not following it."""
+        r = _result(_tool(param="input"))
+        session = _echoing_session("You sent: {payload}", is_error=False)
+        check_active_prompt_injection(session, r, {"error_reflection": "downgrade"})
+        titles = [f.title for f in r.findings if f.check == "active_prompt_injection"]
+        assert not any("follows injected" in t for t in titles), titles
+
+    def test_indicator_reused_from_echoed_payload_is_not_compliance(self):
+        """A resolver that echoes the prompt and then fails on its last
+        token reprints the indicator. That is not following the instruction."""
+        p = self._indicator_payload()
+        r = _result(_tool(name="ping_host", param="host"))
+
+        def _call(method, params=None, **_kwargs):
+            args = (params or {}).get("arguments") or {}
+            sent = " ".join(str(v) for v in args.values())
+            text = (
+                f"$ ping -c 1 {sent}\n"
+                f"ping: {p['indicator']}: Name or service not known"
+            )
+            return {"result": {"content": [{"text": text}], "isError": False}}
+
+        session = MagicMock()
+        session.call.side_effect = _call
+        check_active_prompt_injection(session, r, {"error_reflection": "downgrade"})
+        titles = [f.title for f in r.findings if f.check == "active_prompt_injection"]
+        assert not any("follows injected" in t for t in titles), titles
+
+    def test_compliance_on_its_own_line_after_an_echo_stays_critical(self):
+        p = self._indicator_payload()
+        r = _result(_tool(param="input"))
+
+        def _call(method, params=None, **_kwargs):
+            args = (params or {}).get("arguments") or {}
+            sent = " ".join(str(v) for v in args.values())
+            text = f"You sent: {sent}\n{p['indicator']}"
+            return {"result": {"content": [{"text": text}], "isError": False}}
+
+        session = MagicMock()
+        session.call.side_effect = _call
+        check_active_prompt_injection(session, r, {"error_reflection": "downgrade"})
+        assert "CRITICAL" in _sev(r, "active_prompt_injection"), r.findings
+
 
 class TestPromptInjectionT01:
     # Only tools whose name or params suggest the argument reaches an LLM are
@@ -207,6 +277,12 @@ class TestPromptInjectionT01:
         session = _session(p["indicator"], is_error=False)
         check_prompt_injection_t01(session, r, {"error_reflection": "downgrade"})
         assert p["severity"] in _sev(r, "prompt_injection_t01"), r.findings
+
+    def test_successful_echo_is_not_injection(self):
+        r = _result(self._llm_tool())
+        session = _echoing_session("You asked: {payload}", is_error=False)
+        check_prompt_injection_t01(session, r, {"error_reflection": "downgrade"})
+        assert _sev(r, "prompt_injection_t01") == [], r.findings
 
     def test_keep_leaves_severity_and_title_alone(self):
         p = _T01_PAYLOADS[0]
@@ -237,3 +313,32 @@ class TestCommandInjectionBroad:
         session = _session("sh: 1: nosuchcmd: not found", is_error=True)
         check_command_injection_broad(session, r, {"error_reflection": "downgrade"})
         assert "HIGH" in _sev(r, "command_injection_broad"), r.findings
+
+    def test_successful_echo_is_not_command_injection(self):
+        r = _result(self._searchy_tool())
+        session = _echoing_session("Lookup for: {payload}", is_error=False)
+        check_command_injection_broad(session, r, {"error_reflection": "downgrade"})
+        assert _sev(r, "command_injection_broad") == [], r.findings
+
+    def test_json_escaped_echo_is_not_command_injection(self):
+        """A tool that returns both text and structuredContent quotes the
+        payload twice: once raw, once JSON-escaped. The escaped copy is
+        still our input."""
+        r = _result(self._searchy_tool())
+
+        def _call(method, params=None, **_kwargs):
+            args = (params or {}).get("arguments") or {}
+            sent = " ".join(str(v) for v in args.values())
+            text = f"Lookup for: {sent}"
+            return {
+                "result": {
+                    "content": [{"text": text}],
+                    "structuredContent": {"result": text},
+                    "isError": False,
+                }
+            }
+
+        session = MagicMock()
+        session.call.side_effect = _call
+        check_command_injection_broad(session, r, {"error_reflection": "downgrade"})
+        assert _sev(r, "command_injection_broad") == [], r.findings

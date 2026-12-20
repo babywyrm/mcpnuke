@@ -7,10 +7,11 @@ from mcpnuke.checks._lane_helpers import lane_tagged
 from mcpnuke.checks.base import (
     ERROR_REFLECTION_SUFFIX,
     grade_reflection,
+    marker_produced_outside_echo,
     no_log,
-    payload_echo_removed,
     resource_blocks,
     response_is_error,
+    successful_echo_only,
     time_check,
 )
 from mcpnuke.checks.tool_probes import _build_safe_args, _call_tool, _response_text, _should_invoke
@@ -262,14 +263,17 @@ def check_active_prompt_injection(
                     # so a server that quotes the input while refusing it hands
                     # the indicator straight back. Subtract our own text first,
                     # and only then ask whether the server said it.
-                    echoed_only = indicator not in payload_echo_removed(
-                        text, payload_info["payload"]
+                    echoed_only = not marker_produced_outside_echo(
+                        text, payload_info["payload"], indicator
                     )
+                    policy = opts.get("error_reflection", "downgrade")
+                    if successful_echo_only(echoed_only, resp, policy):
+                        continue
                     reflected = echoed_only and response_is_error(resp)
                     graded = grade_reflection(
                         "CRITICAL",
                         reflected_in_error=reflected,
-                        policy=opts.get("error_reflection", "downgrade"),
+                        policy=policy,
                     )
                     if graded:
                         severity, annotate = graded

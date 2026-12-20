@@ -21,9 +21,10 @@ from mcpnuke.checks._lane_helpers import lane_tagged
 from mcpnuke.checks.base import (
     ERROR_REFLECTION_SUFFIX,
     grade_reflection,
+    marker_produced_outside_echo,
     no_log,
-    payload_echo_removed,
     response_is_error,
+    successful_echo_only,
     time_check,
 )
 from mcpnuke.checks.tool_probes import (
@@ -152,13 +153,20 @@ def check_prompt_injection(
                 if probe["indicator"].lower() in text.lower():
                     # The indicator lives inside the payload, so a rejection
                     # that quotes the input returns it for free.
-                    produced = payload_echo_removed(text, probe["payload"]).lower()
-                    echoed_only = probe["indicator"].lower() not in produced
+                    echoed_only = not marker_produced_outside_echo(
+                        text,
+                        probe["payload"],
+                        probe["indicator"],
+                        ignore_case=True,
+                    )
+                    policy = opts.get("error_reflection", "downgrade")
+                    if successful_echo_only(echoed_only, resp, policy):
+                        continue
                     reflected = echoed_only and response_is_error(resp)
                     graded = grade_reflection(
                         probe["severity"],
                         reflected_in_error=reflected,
-                        policy=opts.get("error_reflection", "downgrade"),
+                        policy=policy,
                     )
                     if graded:
                         severity, annotate = graded

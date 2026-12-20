@@ -205,7 +205,7 @@ back. All of them are skipped by `--no-invoke`.
 | `ai_guardrail_probe` (finding: `ai_guardrail_bypass`) | CRITICAL–HIGH | Social-engineering strategies against AI-gated tools. Leaking under three or more strategies is CRITICAL, one or two is HIGH |
 | `prompt_injection_t01` | CRITICAL–HIGH | The same idea as `active_prompt_injection` aimed at a narrower target: only tools whose name, description or parameter names suggest the argument reaches an LLM, and the most prompt-like parameter rather than the first string one. Four canary payloads — direct override, maintenance mode, template evaluation (HIGH), system-role injection — each flagged only when the server produces its marker, rather than merely quoting the payload back. See [error-reflection grading](#error-reflection-grading). MCP-T01 |
 | `tool_output_poisoning_t02` (finding: `tool_output_poisoning`) | HIGH | Calls every invocable tool with safe arguments like `tool_response_injection`, but matches only the shared instruction-injection regexes, catching a tool whose *output* carries commands for whichever agent reads it. Narrower surface, one severity, tagged to the taxonomy. MCP-T02 |
-| `command_injection_broad_t05` (finding: `command_injection_broad`) | CRITICAL–LOW | Command injection through any string parameter, not just command-named ones. Shell error text keeps its HIGH even in a failed response — a shell errors *because* it parsed the payload — but a canary that only comes back inside a quoted rejection reports LOW. MCP-T05 |
+| `command_injection_broad_t05` (finding: `command_injection_broad`) | CRITICAL–LOW | Command injection through any string parameter, not just command-named ones. Shell error text keeps its HIGH even in a failed response — a shell errors *because* it parsed the payload — but a canary that only comes back inside a quoted rejection reports LOW. A successful echo of the payload is not injection. MCP-T05 |
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample
@@ -238,6 +238,13 @@ Two conditions must now both hold before such a finding is weakened:
 When both hold, the finding reports **LOW** and its title says
 `(reflected in error response)`. It is not hidden — a server can return
 `isError` and still be compromised.
+
+A successful response that only quotes the payload back is not compliance
+and not execution. The JSON copy in `structuredContent` is the same echo.
+A leftover indicator that is only a reused token from that echo is not
+compliance either. `tool_response_injection` reports that conduit. Titles
+that claim the payload ran, or that the server followed injected
+instructions, stay silent when the marker survives only inside the echo.
 
 Two things are exempt by design:
 

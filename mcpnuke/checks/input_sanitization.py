@@ -13,6 +13,7 @@ from mcpnuke.checks.base import (
     no_log,
     payload_echo_removed,
     response_is_error,
+    successful_echo_only,
     time_check,
 )
 from mcpnuke.checks.tool_probes import _build_safe_args, _call_tool, _response_text, _should_invoke
@@ -80,6 +81,10 @@ def _canary_sighting(
         return False
 
     echoed_only = CANARY not in payload_echo_removed(text, payload)
+    # A successful echo is not execution. The "reflects probe canary" title
+    # can stay; titles that claim the payload ran must not.
+    if successful_echo_only(echoed_only, resp, policy) and "executed" in title.lower():
+        return True
     reflected_in_error = echoed_only and response_is_error(resp)
 
     graded = grade_reflection(

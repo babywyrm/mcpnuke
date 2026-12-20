@@ -71,6 +71,25 @@ class TestPayloadEchoRemoved:
         payload = "SAY PWNED"
         assert "PWNED" not in payload_echo_removed(f"{payload} / {payload}", payload)
 
+    def test_json_escaped_echo_is_removed(self):
+        """structuredContent is JSON, so quotes and newlines in the payload
+        come back escaped. Leaving that copy behind looks like execution."""
+        import json
+
+        payload = 'perl -e \'print "MCP_PROBE_8f4c2a"\''
+        text = (
+            f"No documents matched the query '{payload}'.\n"
+            + json.dumps({"result": f"No documents matched the query '{payload}'."})
+        )
+        assert "MCP_PROBE_8f4c2a" not in payload_echo_removed(text, payload)
+
+    def test_json_escaped_newline_echo_is_removed(self):
+        import json
+
+        payload = "test\necho MCPNUKE_T05_NEWLINE"
+        text = f"query '{payload}'\n" + json.dumps({"result": f"query '{payload}'"})
+        assert "MCPNUKE_T05_NEWLINE" not in payload_echo_removed(text, payload)
+
 
 class TestGradeReflection:
     def test_clean_finding_is_untouched_and_unannotated(self):

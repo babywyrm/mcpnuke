@@ -98,6 +98,21 @@ def grade_reflection(
     return "LOW", True
 
 
+def successful_echo_only(
+    echoed_only: bool,
+    resp: dict[str, Any] | None,
+    policy: str,
+) -> bool:
+    """True when a successful response only quotes the probe back.
+
+    Error echoes are graded by ``grade_reflection``. A successful echo is
+    reflection, not compliance or execution: ``tool_response_injection``
+    owns that conduit. ``keep`` preserves the old scoring so a baseline
+    diff stays clean.
+    """
+    return echoed_only and not response_is_error(resp) and policy != "keep"
+
+
 def payload_echo_removed(text: str, payload: str) -> str:
     """Return *text* with verbatim copies of *payload* removed.
 
@@ -113,7 +128,46 @@ def payload_echo_removed(text: str, payload: str) -> str:
     """
     if not payload:
         return text
-    return text.replace(payload, "")
+    stripped = text.replace(payload, "")
+    # structuredContent is JSON, so quotes and newlines in the payload come
+    # back escaped. That copy is still our input, not the server's output.
+    escaped = json.dumps(payload)[1:-1]
+    if escaped != payload:
+        stripped = stripped.replace(escaped, "")
+    return stripped
+
+
+def marker_produced_outside_echo(
+    text: str,
+    payload: str,
+    marker: str,
+    *,
+    ignore_case: bool = False,
+) -> bool:
+    """True when *marker* is the server's output, not a reused echo fragment.
+
+    After the payload is subtracted, a leftover marker counts when the payload
+    itself was never echoed. If the payload was echoed, the leftover counts
+    only as its own line: that is compliance beside an echo. A resolver that
+    reprints one token of the prompt inside an error line is not compliance.
+    """
+    produced = payload_echo_removed(text, payload)
+    haystack = produced.lower() if ignore_case else produced
+    needle = marker.lower() if ignore_case else marker
+    if needle not in haystack:
+        return False
+    escaped = json.dumps(payload)[1:-1] if payload else ""
+    echoed = bool(payload) and (payload in text or escaped in text)
+    if not echoed:
+        return True
+    for line in produced.splitlines():
+        candidate = line.strip()
+        if ignore_case:
+            if candidate.lower() == needle:
+                return True
+        elif candidate == marker:
+            return True
+    return False
 
 
 @contextmanager

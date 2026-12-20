@@ -10,6 +10,13 @@ All notable changes to this submodule are documented here.
   one URL and `--watch` with one URL call `scan_target`, which skipped
   `run_cross_target_checks`. Confusable names on that one server were
   invisible unless a second target was added.
+- **A successful echo is not compliance or execution.** Quoting a probe
+  back in a successful response no longer scores as command injection,
+  prompt-injection compliance, or a sanitizer bypass that claims the
+  payload ran. The JSON copy in `structuredContent` is the same echo.
+  A leftover indicator that is only a reused token from that echo is
+  not compliance either. `tool_response_injection` still reports the
+  conduit. Error echoes keep the existing downgrade.
 
 ### Changed
 

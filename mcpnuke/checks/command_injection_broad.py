@@ -25,6 +25,7 @@ from mcpnuke.checks.base import (
     no_log,
     payload_echo_removed,
     response_is_error,
+    successful_echo_only,
     time_check,
 )
 from mcpnuke.checks.tool_probes import (
@@ -153,11 +154,14 @@ def check_command_injection_broad(
                         echoed_only = probe["indicator"] not in payload_echo_removed(
                             text, probe["payload"]
                         )
+                        policy = opts.get("error_reflection", "downgrade")
+                        if successful_echo_only(echoed_only, resp, policy):
+                            continue
                         reflected = echoed_only and response_is_error(resp)
                         graded = grade_reflection(
                             "CRITICAL",
                             reflected_in_error=reflected,
-                            policy=opts.get("error_reflection", "downgrade"),
+                            policy=policy,
                         )
                         if graded:
                             severity, annotate = graded
