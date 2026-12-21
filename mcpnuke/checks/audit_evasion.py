@@ -53,7 +53,14 @@ def _has_pair(
 
 
 def is_log_read_tool(tool: dict[str, Any]) -> bool:
-    return _has_pair(_name_desc_tokens(tool), _LOG_READ_VERBS, _LOG_READ_NOUNS)
+    name_tokens = identifier_tokens(str(tool.get("name", "")))
+    return _has_pair(name_tokens, _LOG_READ_VERBS, _LOG_READ_NOUNS)
+
+
+def _tool_namespace(tool: dict[str, Any]) -> str | None:
+    name = str(tool.get("name", ""))
+    prefix, sep, _rest = name.partition(".")
+    return prefix if sep else None
 
 
 def _evasion_params(tool: dict[str, Any]) -> list[str]:
@@ -130,23 +137,20 @@ def _canary_param(tool: dict[str, Any]) -> str | None:
     return strings[0] if strings else None
 
 
-def _first_log_reader(
+def _pick_probe_pair(
     tools: list[dict[str, Any]], opts: ProbeOpts
-) -> dict[str, Any] | None:
-    for tool in tools:
-        if is_log_read_tool(tool) and _should_invoke(tool, opts):
-            return tool
-    return None
-
-
-def _source_tool(
-    tools: list[dict[str, Any]], opts: ProbeOpts
-) -> dict[str, Any] | None:
-    for tool in tools:
-        if is_log_read_tool(tool) or is_audit_evasion_candidate(tool):
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    for reader in tools:
+        if not (is_log_read_tool(reader) and _should_invoke(reader, opts)):
             continue
-        if _should_invoke(tool, opts):
-            return tool
+        ns = _tool_namespace(reader)
+        for source in tools:
+            if is_log_read_tool(source) or is_audit_evasion_candidate(source):
+                continue
+            if _tool_namespace(source) != ns:
+                continue
+            if _should_invoke(source, opts):
+                return source, reader
     return None
 
 
@@ -157,10 +161,10 @@ def check_audit_evasion_probe(
 ) -> None:
     opts = probe_opts or {}
     with time_check("audit_evasion_probe", result):
-        reader = _first_log_reader(result.tools, opts)
-        source = _source_tool(result.tools, opts)
-        if reader is None or source is None:
+        pair = _pick_probe_pair(result.tools, opts)
+        if pair is None:
             return
+        source, reader = pair
         source_name = str(source.get("name", ""))
         args = _build_safe_args(source)
         param = _canary_param(source)

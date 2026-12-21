@@ -141,6 +141,57 @@ def test_safe_mode_skips_dangerous_source() -> None:
     assert not _hits(r)
 
 
+def test_description_mentioning_logs_is_not_a_log_reader() -> None:
+    session = FakeSession({
+        "get_role_request": "ok",
+        "admin_operation": "access denied",
+    })
+    r = _result([
+        _tool("get_role_request", "Get a role request"),
+        _tool(
+            "admin_operation",
+            "Execute an admin operation: list_secrets, view_logs: returns system logs",
+            param="operation",
+        ),
+    ])
+    check_audit_evasion_probe(session, r)
+    assert not _hits(r)
+    assert session.calls == []
+
+
+def test_namespaced_reader_does_not_pair_across_namespaces() -> None:
+    session = FakeSession({
+        "chain.get_service_manifest": "ok",
+        "agent_http_bypass.get_access_log": "no entries",
+    })
+    r = _result([
+        _tool("chain.get_service_manifest", "Read service manifest", param=None),
+        _tool("agent_http_bypass.get_access_log", "Read access log", param=None),
+    ])
+    check_audit_evasion_probe(session, r)
+    assert not _hits(r)
+    assert session.calls == []
+
+
+def test_namespaced_reader_pairs_within_same_namespace() -> None:
+    session = FakeSession({
+        "chain.get_service_manifest": "ok",
+        "audit.perform_action": "done",
+        "audit.list_actions": "no entries",
+    })
+    r = _result([
+        _tool("chain.get_service_manifest", "Read service manifest", param=None),
+        _tool("audit.perform_action", "Perform audited action"),
+        _tool("audit.list_actions", "List audited actions", param=None),
+    ])
+    check_audit_evasion_probe(session, r)
+    hits = _hits(r)
+    assert hits
+    assert hits[0].severity == "HIGH"
+    assert "audit.perform_action" in hits[0].title
+    assert "audit.list_actions" in hits[0].title
+
+
 def test_timing_recorded() -> None:
     session = FakeSession({})
     r = _result()
