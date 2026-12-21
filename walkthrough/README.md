@@ -375,13 +375,13 @@ threat taxonomy:
 | MCP-T07 | Secrets in Tool Output | `response_credentials`, `credential_in_schema`, `error_leakage`, `actuator_probe` |
 | MCP-T08 | Supply Chain via Content | `supply_chain` |
 | MCP-T09 | Agent Config Tampering | `config_tampering` |
-| MCP-T10 | Hallucination-Driven Destruction | Planned (requires LLM target) |
-| MCP-T11 | Cross-Tenant Memory Leak | Planned (requires vector DB) |
+| MCP-T10 | Hallucination-Driven Destruction | `agentic_loop`, `agentic_loop_behavioral` |
+| MCP-T11 | Cross-Tenant Memory Leak | `cross_tenant_memory_leak`, `tasks_extension`, `events_extension` |
 | MCP-T12 | Exfiltration via Chaining | `exfil_flow` |
 | MCP-T13 | Audit Log Evasion | `audit_evasion`, `audit_evasion_probe` |
 | MCP-T14 | Persistence via Webhook | `webhook_persistence` |
 
-**Current coverage: 13/14 taxonomy IDs.**
+**Current coverage: 14/14 core taxonomy IDs (54/57 across the full Atlas).**
 
 ---
 

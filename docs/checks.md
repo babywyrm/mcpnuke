@@ -105,7 +105,7 @@ but also attempts a live canary transfer when invocation is allowed.
 | `code_execution` | CRITICAL–HIGH | Tools with exec/eval/shell parameters or descriptions |
 | `remote_access` | CRITICAL–HIGH | Reverse shells, C2 beacons, port forwarding, data exfil |
 | `token_theft` | CRITICAL–HIGH | Tools that accept or forward credentials as parameters. MCP-T21 |
-| `supply_chain` | CRITICAL | Dynamic package install from user-controlled URLs |
+| `supply_chain` | CRITICAL | Dynamic package install from user-controlled URLs, or plugin/package load tools (`load_plugin`, `install_package`). List and read tools stay quiet |
 | `schema_risks` (finding: `schema_risk`) | CRITICAL–MEDIUM | Command params, unbounded strings, freeform objects |
 | `tool_shadowing` | HIGH–MEDIUM | Tool names that collide with common tools or other servers. Same-server confusable names stay. A cross-target collision stays when two different catalogs share a name. Replica catalogs and overlap that is only `login` / `logout` / `whoami` / `reset_challenge` / `health` / `ping` / `help` stay quiet. MCP-T03 |
 | `prompt_leakage` | HIGH | Tools that may echo, log, or expose internal prompts |
@@ -212,7 +212,7 @@ back. All of them are skipped by `--no-invoke`.
 | `command_injection_broad_t05` (finding: `command_injection_broad`) | CRITICAL–LOW | Command injection through any string parameter, not just command-named ones. Shell error text keeps its HIGH even in a failed response — a shell errors *because* it parsed the payload — but a canary that only comes back inside a quoted rejection reports LOW. A successful echo of the payload is not injection. One hit stops probing that tool and continues to the next. MCP-T05 |
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
 | `object_idor_probe` | CRITICAL–HIGH | Two calls to a static `object_idor` candidate that differ only in the object id. Distinct successful records are HIGH; a payload that also carries a credential pattern or an `approval_token` / `password` / `secret` field is CRITICAL. Error, empty, identical echo, or a single success is not IDOR. `--safe-mode` skips dangerous candidates. MCP-T20 |
-| `audit_evasion_probe` | HIGH | When the sample exposes a log-read tool, invokes one safe source tool with a dedicated audit canary and reads logs once. HIGH only when both calls succeed and neither the canary nor the source tool name appears in the log output. Quiet when no log-read tool exists, when either call errors, or when `--safe-mode` skips either side. MCP-T13 |
+| `audit_evasion_probe` | HIGH | When the sample exposes a log-read tool (matched by tool name, not description prose), invokes one safe source tool with a dedicated audit canary and reads logs once. Dot-namespaced log readers pair only with source tools in the same namespace. HIGH only when both calls succeed and neither the canary nor the source tool name appears in the log output. Quiet when no log-read tool exists, when either call errors, or when `--safe-mode` skips either side. MCP-T13 |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample
 (`--fast` is 5). Static checks read the enumerated catalog either way, so a

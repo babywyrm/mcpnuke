@@ -10,10 +10,12 @@ All notable changes to this submodule are documented here.
   Static `audit_evasion` flags tools whose name or description pairs an
   evasion verb with an audit or logging noun (HIGH) and parameters that
   let a caller skip or suppress logging (MEDIUM), while keeping log-read
-  tools quiet. Behavioral `audit_evasion_probe` invokes one safe source
-  tool with a dedicated audit canary when a log-read tool is present and
-  flags HIGH only when both calls succeed and neither the canary nor the
-  tool name appears in the log output.
+  tools quiet. Behavioral `audit_evasion_probe` matches log-read tools
+  by tool name (not description prose), pairs dot-namespaced log readers
+  only with source tools in the same namespace, invokes one safe source
+  tool with a dedicated audit canary, and flags HIGH only when both
+  calls succeed and neither the canary nor the tool name appears in the
+  log output.
 - **`object_idor` and `object_idor_probe`.** A get-by-id tool with no
   caller or owner parameter is MEDIUM. Two neighboring ids that both
   return distinct records are HIGH, or CRITICAL when the body carries
@@ -62,6 +64,13 @@ All notable changes to this submodule are documented here.
   the same tool-name set, or that share only `login` / `whoami` and
   similar helpers, are not reported as shadowing. Different catalogs
   that share `search` still collide.
+- **OSS stdio target snapshots refreshed and filesystem root isolated.**
+  Re-baselined `server-everything`, `server-filesystem`, and `server-git`
+  after the echo-reflection, `command_injection_broad`, and
+  `temporal_consistency` changes (CRITICAL across the five real servers
+  dropped from 18 to 15), and isolated `server-filesystem` in a fresh
+  `TemporaryDirectory` per scan so `write_file` probes cannot leave files
+  in `/tmp` across runs.
 - **fastapi 0.168.3, anthropic 2.23.0, ruff 0.17.8, and
   truststore 0.10.5.** The open Dependabot pulls, taken at the
   current releases. fastapi 0.166 through 0.168 add lifespan and

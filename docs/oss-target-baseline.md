@@ -34,7 +34,8 @@ lost.
 | After `delegation_depth` dropped bare nest/depth/hop | 168 | 18 | 24 |
 | After echo-reflection fix, full `command_injection_broad`, and full `temporal_consistency` | 186 | 15 | 25 |
 
-`server-git` is the clearest case: **14 CRITICAL and 26 HIGH became 0 and 2.**
+`server-git` is the clearest case: **14 CRITICAL and 26 HIGH became 0 and 2**
+after error-reflection (and **0 and 0** after transport-aware auth).
 Not one of them described anything the server does. They described what the
 server *said* while refusing us.
 
@@ -43,7 +44,7 @@ both `multi_vector` CRITICALs that existed solely because they were chaining
 LOW-graded evidence. Every other change is a re-grading: 61 findings moved to
 LOW, where they remain visible and countable.
 
-This document does not claim the remaining 168 are all correct. The
+This document does not claim the remaining 186 are all correct. The
 rate-limiting class below is still unfixed.
 
 ## Two servers were not measurable at first

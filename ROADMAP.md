@@ -180,13 +180,14 @@ they answer different questions:
 | **Hardened fixture, stdio** — `tests/test_false_positives_stdio.py`, runs in default CI | Same question on the transport most users actually have | 4 findings, 0 unexpected, plus an invariant that no auth-shaped check may fire where there is no auth boundary |
 | **Open-source targets** — `tests/test_oss_targets.py`, opt-in + weekly CI | How wrong are we about servers other people wrote? | 5 pinned servers over stdio, every finding triaged. See [docs/oss-target-baseline.md](docs/oss-target-baseline.md) |
 
-Three false-positive classes found and fixed by this measurement:
+Four false-positive classes found and fixed by this measurement:
 
 | Fix | Effect across the five real servers |
 |-----|-------------------------------------|
 | **Pattern anchoring** — capability patterns matched substrings (`sh` in "show", `nc` in "branch") | 211 findings → 187; 71 CRITICAL → 49 |
 | **Error-reflection grading** — a server quoting the input it refused was read as compliance | 187 → 185; 49 CRITICAL → **18** |
 | **Transport-aware auth** — three checks reported a missing auth boundary on stdio, which has none to miss | 185 → 170; 34 HIGH → **24** |
+| **Echo-reflection & full-probe refresh** — successful echoes stopped scoring as execution/compliance; `command_injection_broad` and `temporal_consistency` now cover the full sample | 168 → 186 (+19 reflected-in-error LOWs); 18 CRITICAL → **15** |
 
 Still decided: `behavioral_rate_limit` on stdio, 5 findings. Keep. An agent
 in a loop can hammer a local server; that is not a missing auth boundary.
