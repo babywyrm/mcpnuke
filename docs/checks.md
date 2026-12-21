@@ -53,7 +53,7 @@ bug in this file, and fix it here.
 | Group | Condition |
 |-------|-----------|
 | Static | Always. |
-| JWT / identity | Only when a token is supplied (`--auth-token`, OIDC, or an introspected token). |
+| JWT / identity | Presented-token `jwt_*` checks only when a token is supplied (`--auth-token`, OIDC, or an introspected token). `jwt_from_output` is static and always runs. |
 | DPoP | Only with a token **and** an HTTP-family transport whose endpoint is resolved. |
 | Light behavioral + deep probes | Unless `--no-invoke`. `--fast` and `--coverage N` sample tools for these probes only. Static checks still read the full catalog. `--fast` also drops the heavy and state-mutating probes. |
 | Transport | Only when a base URL and an SSE path were both resolved. |
