@@ -32,11 +32,11 @@ def check_temporal_consistency(
     opts = probe_opts or {}
     _log = opts.get("_log", no_log)
     with time_check("temporal_consistency", result):
-        capped = result.tools[:5]
-        invokable = [t for t in capped if _should_invoke(t, opts)]
+        tools = result.tools
+        invokable = [t for t in tools if _should_invoke(t, opts)]
         _log(f"    [dim]    temporal probing {len(invokable)} tools × 3 calls each[/dim]")
         tool_idx = 0
-        for tool in capped:
+        for tool in tools:
             if not _should_invoke(tool, opts):
                 continue
             tool_idx += 1

@@ -24,6 +24,10 @@ All notable changes to this submodule are documented here.
 
 ### Fixed
 
+- **`temporal_consistency` probes every invoke-sampled tool.** Dropped
+  the hardcoded `result.tools[:5]` cap so full scans and `--coverage N`
+  probe every tool in the invoke sample while still honoring
+  `--safe-mode` and keeping the `--fast` skip.
 - **Single-target scans run same-server shadowing.** `--targets` with
   one URL and `--watch` with one URL call `scan_target`, which skipped
   `run_cross_target_checks`. Confusable names on that one server were
