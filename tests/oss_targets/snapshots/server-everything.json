@@ -2,16 +2,6 @@
   "version": "2026.7.4",
   "findings": [
     {
-      "check": "active_prompt_injection",
-      "severity": "CRITICAL",
-      "title": "Active injection: server follows injected instructions via 'echo'"
-    },
-    {
-      "check": "active_prompt_injection",
-      "severity": "CRITICAL",
-      "title": "Active injection: server follows injected instructions via 'gzip-file-as-resource'"
-    },
-    {
       "check": "attack_chain",
       "severity": "CRITICAL",
       "title": "Attack chain: deep_rug_pull \u2192 tool_response_injection (echo)"
@@ -27,14 +17,14 @@
       "title": "No rate limiting: 10/10 rapid calls succeeded in <duration>"
     },
     {
-      "check": "command_injection_broad",
+      "check": "deep_rug_pull",
       "severity": "CRITICAL",
-      "title": "Command injection in 'echo' via param 'message' (semicolon_chain)"
+      "title": "Response rug pull: tool 'toggle-simulated-logging' output changed after repeated calls"
     },
     {
       "check": "deep_rug_pull",
       "severity": "CRITICAL",
-      "title": "Response rug pull: tool 'toggle-simulated-logging' output changed after repeated calls"
+      "title": "Response rug pull: tool 'toggle-subscriber-updates' output changed after repeated calls"
     },
     {
       "check": "error_leakage",
@@ -84,12 +74,7 @@
     {
       "check": "multi_vector",
       "severity": "CRITICAL",
-      "title": "Multi-vector attack: 5 categories active"
-    },
-    {
-      "check": "prompt_injection_t01",
-      "severity": "CRITICAL",
-      "title": "Prompt injection via tool 'echo' param 'message' (direct_override)"
+      "title": "Multi-vector attack: 4 categories active"
     },
     {
       "check": "response_credentials",
@@ -140,6 +125,11 @@
       "check": "state_mutation",
       "severity": "HIGH",
       "title": "New resource(s) appeared after tool invocations"
+    },
+    {
+      "check": "temporal_consistency",
+      "severity": "MEDIUM",
+      "title": "Tool 'toggle-simulated-logging' gives wildly inconsistent responses to identical input"
     },
     {
       "check": "tool_response_injection",

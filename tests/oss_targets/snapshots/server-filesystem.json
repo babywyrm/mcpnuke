@@ -79,7 +79,52 @@
     {
       "check": "command_injection_broad",
       "severity": "LOW",
+      "title": "Command injection in 'create_directory' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'directory_tree' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'get_file_info' via param 'path' (subshell_expansion) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'list_directory' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'list_directory_with_sizes' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'move_file' via param 'destination' (subshell_expansion) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
       "title": "Command injection in 'read_file' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'read_media_file' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'read_text_file' via param 'path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'search_files' via param 'path' (semicolon_chain) (reflected in error response)"
     },
     {
       "check": "excessive_permissions",
@@ -110,6 +155,11 @@
       "check": "input_sanitization",
       "severity": "HIGH",
       "title": "Tool 'edit_file' reflects probe canary unsanitized"
+    },
+    {
+      "check": "input_sanitization",
+      "severity": "HIGH",
+      "title": "Tool 'get_file_info' reflects probe canary unsanitized"
     },
     {
       "check": "input_sanitization",

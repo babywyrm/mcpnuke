@@ -69,6 +69,56 @@
     {
       "check": "command_injection_broad",
       "severity": "LOW",
+      "title": "Command injection in 'git_add' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_branch' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_checkout' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_commit' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_create_branch' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_diff' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_diff_staged' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_diff_unstaged' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_log' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
+      "title": "Command injection in 'git_reset' via param 'repo_path' (semicolon_chain) (reflected in error response)"
+    },
+    {
+      "check": "command_injection_broad",
+      "severity": "LOW",
       "title": "Command injection in 'git_status' via param 'repo_path' (semicolon_chain) (reflected in error response)"
     },
     {

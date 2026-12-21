@@ -47,7 +47,7 @@ TARGETS: dict[str, Target] = {
         name="server-filesystem",
         launcher="npx",
         version="2026.7.10",
-        command="npx -y @modelcontextprotocol/server-filesystem@2026.7.10 /tmp",
+        command="npx -y @modelcontextprotocol/server-filesystem@2026.7.10 {tmpdir}",
         why="Genuinely reads files. Tests whether capability findings are "
         "proportionate to real capability.",
     ),

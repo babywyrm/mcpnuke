@@ -2,7 +2,9 @@
 
 What mcpnuke reports against five MCP servers **we did not write**, pinned and
 run locally over stdio. Captured 2026-08-09, re-measured 2026-08-10 after the
-error-reflection fix.
+error-reflection fix, and refreshed 2026-12-21 after successful-echo
+filtering, full-catalog `command_injection_broad`, and full-sample
+`temporal_consistency`.
 
 The hardened fixture in [false-positive-baseline.md](false-positive-baseline.md)
 measures a server we built to be quiet. This measures servers other people
@@ -12,15 +14,15 @@ built to do real work, which is the harder and more honest question.
 
 | Server | Version | Findings | CRITICAL | HIGH | LOW |
 |--------|---------|----------|----------|------|-----|
-| server-everything | 2026.7.4 | 30 | 12 | 4 | 0 |
-| server-filesystem | 2026.7.10 | 62 | 5 | 15 | 24 |
-| server-git | 2026.7.10 | 62 | 0 | 0 | 42 |
+| server-everything | 2026.7.4 | 28 | 9 | 4 | 0 |
+| server-filesystem | 2026.7.10 | 72 | 5 | 16 | 33 |
+| server-git | 2026.7.10 | 72 | 0 | 0 | 52 |
 | server-fetch | 2026.7.10 | 8 | 1 | 2 | 2 |
 | server-memory | 2026.7.4 | 6 | 0 | 3 | 0 |
-| **Total** | | **168** | **18** | **24** | **68** |
+| **Total** | | **186** | **15** | **25** | **87** |
 
-**Headline:** three fixes cut CRITICAL findings across five real servers from
-**71 to 18**, a 75% reduction, and HIGH from 34 to 24, with no true positive
+**Headline:** scanner fixes cut CRITICAL findings across five real servers from
+**71 to 15**, a 79% reduction, and HIGH from 34 to 25, with no true positive
 lost.
 
 | Fix | Findings | CRITICAL | HIGH |
@@ -30,6 +32,7 @@ lost.
 | After error-reflection grading | 185 | 18 | 34 |
 | After transport-aware auth | 170 | 18 | 24 |
 | After `delegation_depth` dropped bare nest/depth/hop | 168 | 18 | 24 |
+| After echo-reflection fix, full `command_injection_broad`, and full `temporal_consistency` | 186 | 15 | 25 |
 
 `server-git` is the clearest case: **14 CRITICAL and 26 HIGH became 0 and 2.**
 Not one of them described anything the server does. They described what the
@@ -181,6 +184,32 @@ Keep. An agent stuck in a loop can hammer a local server. That is MCP-T27,
 not a missing auth header. The advice to rate-limit a subprocess against
 its only caller is still weak operator guidance; the finding is still true.
 Do not apply the stdio auth skip.
+
+## 2026-12-21 refresh
+
+Three scanner changes shifted the snapshots across three targets
+(`server-fetch` and `server-memory` did not move; `audit_evasion` and
+`audit_evasion_probe` added zero findings on all five):
+
+- **`server-everything` (30 → 28, CRITICAL 12 → 9):**
+  - Removed 4 CRITICAL false positives where `echo` and
+    `gzip-file-as-resource` merely quoted the probe back in a
+    successful response (`active_prompt_injection` × 2,
+    `command_injection_broad` × 1, `prompt_injection_t01` × 1).
+    `multi_vector` dropped from 5 active categories to 4.
+  - Added 1 CRITICAL `deep_rug_pull` on `toggle-subscriber-updates`
+    (stateful toggle whose reply changes on repeat calls) and 1 MEDIUM
+    `temporal_consistency` on `toggle-simulated-logging` (past index 5,
+    now reached after dropping the five-tool cap).
+- **`server-filesystem` (+9 LOW, +1 HIGH) and `server-git` (+10 LOW):**
+  - All 19 LOWs are `command_injection_broad` `(reflected in error response)`
+    findings on tools that were previously skipped when the check returned
+    after its first hit.
+  - `server-filesystem` now runs against a fresh `TemporaryDirectory`
+    per scan so `write_file` probes cannot leave files in `/tmp` that
+    change subsequent runs. Under that clean root, `get_file_info` now
+    reports the same `HIGH input_sanitization` reflection finding as its
+    10 sibling filesystem tools.
 
 ## How to reproduce
 
