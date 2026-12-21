@@ -6,6 +6,14 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **`audit_evasion` and `audit_evasion_probe` (MCP-T13 / OWASP MCP08).**
+  Static `audit_evasion` flags tools whose name or description pairs an
+  evasion verb with an audit or logging noun (HIGH) and parameters that
+  let a caller skip or suppress logging (MEDIUM), while keeping log-read
+  tools quiet. Behavioral `audit_evasion_probe` invokes one safe source
+  tool with a dedicated audit canary when a log-read tool is present and
+  flags HIGH only when both calls succeed and neither the canary nor the
+  tool name appears in the log output.
 - **`object_idor` and `object_idor_probe`.** A get-by-id tool with no
   caller or owner parameter is MEDIUM. Two neighboring ids that both
   return distinct records are HIGH, or CRITICAL when the body carries

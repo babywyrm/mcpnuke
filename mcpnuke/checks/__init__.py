@@ -12,6 +12,10 @@ from mcpnuke.checks.actuator_probe import check_actuator_probe
 from mcpnuke.checks.agentic_loop import check_agentic_loop, check_agentic_loop_behavioral
 from mcpnuke.checks.ai_guardrail_probe import check_ai_guardrail
 from mcpnuke.checks.anon_budget_exhaust import check_anon_budget_exhaust
+from mcpnuke.checks.audit_evasion import (
+    check_audit_evasion,
+    check_audit_evasion_probe,
+)
 from mcpnuke.checks.behavioral import (
     check_deep_rug_pull,
     check_notification_abuse,
@@ -237,6 +241,7 @@ _STATIC_CHECK_NAMES: tuple[str, ...] = (
     "k8s_chain_probe",
     "object_idor",
     "jwt_from_output",
+    "audit_evasion",
 )
 
 _JWT_CHECK_NAMES: tuple[str, ...] = (
@@ -339,6 +344,7 @@ def _build_deep_checks(
         ("command_injection_broad_t05", check_command_injection_broad, (session, result), {"probe_opts": opts}),
         ("agentic_loop_behavioral_t10", check_agentic_loop_behavioral, (session, result), {"probe_opts": opts}),
         ("object_idor_probe", check_object_idor_probe, (session, result), {"probe_opts": opts}),
+        ("audit_evasion_probe", check_audit_evasion_probe, (session, result), {"probe_opts": opts}),
     ]
 
     if not fast_mode:
@@ -598,6 +604,7 @@ def run_all_checks(
     _run("exfil_flow", check_exfil_flow, result, session=session, probe_opts=opts)
     _run("k8s_chain_probe", k8s_chain_probe, result)
     _run("object_idor", check_object_idor, result)
+    _run("audit_evasion", check_audit_evasion, result)
     _run(
         "jwt_from_output",
         check_jwt_from_output,

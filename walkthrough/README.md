@@ -378,7 +378,7 @@ threat taxonomy:
 | MCP-T10 | Hallucination-Driven Destruction | Planned (requires LLM target) |
 | MCP-T11 | Cross-Tenant Memory Leak | Planned (requires vector DB) |
 | MCP-T12 | Exfiltration via Chaining | `exfil_flow` |
-| MCP-T13 | Audit Log Evasion | Planned |
+| MCP-T13 | Audit Log Evasion | `audit_evasion`, `audit_evasion_probe` |
 | MCP-T14 | Persistence via Webhook | `webhook_persistence` |
 
 **Current coverage: 13/14 taxonomy IDs.**

@@ -38,13 +38,13 @@ _MARKER: dict[str, str] = {
     "MCP05": "code_execution",
     "MCP06": "prompt_injection",
     "MCP07": "auth",
+    "MCP08": "audit_evasion",
     "MCP09": "shadow_mcp_server",
     "MCP10": "cross_tenant_memory_leak",
 }
 
-# Lack of Audit and Telemetry. No check observes a server's logging, so
-# the report must show the gap rather than borrow a finding.
-_UNOBSERVED: frozenset[str] = frozenset({"MCP08"})
+# Every OWASP MCP Top 10 category now has a planted marker in the lab.
+_UNOBSERVED: frozenset[str] = frozenset()
 
 # Every in-scope OWASP LLM Top 10 category, by the check that proves it.
 _LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {

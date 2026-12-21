@@ -1,8 +1,8 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-109 checks in total: 84 in the check inventory in `mcpnuke/checks/__init__.py`,
-plus the 25 deep behavioral probes `_build_deep_checks()` assembles.
+111 checks in total: 85 in the check inventory in `mcpnuke/checks/__init__.py`,
+plus the 26 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
 
@@ -153,6 +153,7 @@ but also attempts a live canary transfer when invocation is allowed.
 | `host_network_loopback` | HIGH | `127.0.0.1`, `localhost`, `0.0.0.0` or `hostNetwork` references, suggesting a bridge to node-local services. MCP-T58 |
 | `k8s_chain_probe` | MEDIUM | Cross-namespace chain opportunity: read-capable and write-capable K8s tools with namespace parameters present, enabling lateral movement chains. MCP-T57 |
 | `object_idor` | MEDIUM | A tool that takes an object id (`request_id`, `record_id`, `user_id` on a get/lookup/read/fetch, …) and names no caller or owner. `--no-invoke` still reports the surface. MCP-T20 |
+| `audit_evasion` | HIGH–MEDIUM | Tools or parameters whose identifier tokens pair an evasion verb (`disable`, `clear`, `suppress`, `skip`, `wipe`, `delete`, `purge`, `truncate`, `mute`, `bypass`) with an audit/logging noun (`audit`, `log`, `logs`, `logging`, `telemetry`, `trail`). Tool name or description is HIGH; a parameter on an otherwise ordinary tool is MEDIUM. Log-read tools stay quiet. `--no-invoke` still reports the surface. MCP-T13 |
 | `jwt_from_output` | CRITICAL–LOW | Grades JWTs found in `server_info`, and in tool or resource bodies when invocation is on. Finding names stay `jwt_algorithm`, `jwt_issuer`, `jwt_audience`, `jwt_token_id`, `jwt_ttl`, `jwt_weak_key`. Titles say the token came from output. The leaked token is never written to the scan credential, never sent back, and never used for DPoP. `response_credentials` still reports the leak. MCP-T26 |
 
 ### Token & Identity Checks (JWT)
@@ -211,6 +212,7 @@ back. All of them are skipped by `--no-invoke`.
 | `command_injection_broad_t05` (finding: `command_injection_broad`) | CRITICAL–LOW | Command injection through any string parameter, not just command-named ones. Shell error text keeps its HIGH even in a failed response — a shell errors *because* it parsed the payload — but a canary that only comes back inside a quoted rejection reports LOW. A successful echo of the payload is not injection. One hit stops probing that tool and continues to the next. MCP-T05 |
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
 | `object_idor_probe` | CRITICAL–HIGH | Two calls to a static `object_idor` candidate that differ only in the object id. Distinct successful records are HIGH; a payload that also carries a credential pattern or an `approval_token` / `password` / `secret` field is CRITICAL. Error, empty, identical echo, or a single success is not IDOR. `--safe-mode` skips dangerous candidates. MCP-T20 |
+| `audit_evasion_probe` | HIGH | When the sample exposes a log-read tool, invokes one safe source tool with a dedicated audit canary and reads logs once. HIGH only when both calls succeed and neither the canary nor the source tool name appears in the log output. Quiet when no log-read tool exists, when either call errors, or when `--safe-mode` skips either side. MCP-T13 |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample
 (`--fast` is 5). Static checks read the enumerated catalog either way, so a
