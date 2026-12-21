@@ -4,6 +4,8 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+## [6.24.0] - 2026-12-21
+
 ### Added
 
 - **`audit_evasion` and `audit_evasion_probe` (MCP-T13 / OWASP MCP08).**
