@@ -4,6 +4,14 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Lockfile refresh.** Upgraded direct and transitive dependencies in
+  `uv.lock`, including `anthropic 2.25.0`, `boto3 1.45.7`,
+  `fastapi 0.168.4`, `starlette 1.11.2`, `uvicorn 0.58.0`,
+  `pyyaml 6.0.5`, `urllib3 2.8.1`, `certifi 2026.11.20`, and
+  `mypy 2.5.0`.
+
 ## [6.24.0] - 2026-12-21
 
 ### Added
