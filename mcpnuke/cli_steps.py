@@ -434,6 +434,7 @@ def _base_probe_opts(
         "deterministic": deterministic,
         "tls_verify": args.tls_verify,
         "extra_headers": extra_headers,
+        "second_auth_token": getattr(args, "second_auth_token", None),
         "inference_host": getattr(args, "inference_host", None),
         "inference_scan": getattr(args, "inference", False) or bool(getattr(args, "inference_host", None)),
         "inference_baseline": getattr(args, "inference_baseline", None),
@@ -631,6 +632,8 @@ def _print_scan_panel(
             panel_lines.append(f"Auth: OIDC client_credentials (client={args.client_id})")
         else:
             panel_lines.append("Auth: Bearer token")
+    if getattr(args, "second_auth_token", None):
+        panel_lines.append("Second auth: Bearer token (two-principal probing)")
     if args.oidc_scope:
         panel_lines.append(f"OIDC scope: {args.oidc_scope}")
     if args.dpop_proof:

@@ -25,6 +25,7 @@ from mcpnuke.checks import (
     _TELEPORT_ALWAYS_CHECK_NAMES,
     _TELEPORT_BASE_CHECK_NAMES,
     _TRANSPORT_CHECK_NAMES,
+    _TWO_PRINCIPAL_CHECK_NAMES,
     FAST_SKIP_CHECKS,
     _build_deep_checks,
     dpop_enforcement,
@@ -207,6 +208,7 @@ class TestCheckNameTables:
             _STATIC_CHECK_NAMES
             + _JWT_CHECK_NAMES
             + _DPOP_CHECK_NAMES
+            + _TWO_PRINCIPAL_CHECK_NAMES
             + _LIGHT_BEHAVIORAL_CHECK_NAMES
             + _TRANSPORT_CHECK_NAMES
             + _TARGET_SURFACE_CHECK_NAMES
@@ -225,6 +227,7 @@ class TestCheckNameTables:
             _STATIC_CHECK_NAMES
             + _JWT_CHECK_NAMES
             + _DPOP_CHECK_NAMES
+            + _TWO_PRINCIPAL_CHECK_NAMES
             + _LIGHT_BEHAVIORAL_CHECK_NAMES
             + _TRANSPORT_CHECK_NAMES
             + _TARGET_SURFACE_CHECK_NAMES

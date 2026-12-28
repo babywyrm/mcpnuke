@@ -22,6 +22,8 @@ Generated from the parser, so it cannot fall behind the code.
 |---|---|
 | `--auth-token TOKEN` | Bearer token for authenticated MCP endpoints (JWT, PAT, etc.). Or set MCP_AUTH_TOKEN env var. Prefer --auth-token-file to avoid ps(1) exposure. |
 | `--auth-token-file FILE` | Read the bearer token from FILE (avoids ps aux exposure). --auth-token wins when both are set. |
+| `--second-auth-token TOKEN` | Second bearer token for two-principal authorization probing (cross-tenant IDOR and cross-role replay). Or set MCP_SECOND_AUTH_TOKEN env var. Prefer --second-auth-token-file to avoid ps(1) exposure. |
+| `--second-auth-token-file FILE` | Read the second bearer token from FILE (avoids ps aux exposure). --second-auth-token wins when both are set. |
 | `--header KEY:VALUE` | Extra HTTP header (repeatable). Example: --header 'X-Tenant: blue' |
 | `--tls-verify` | Enable TLS certificate verification for outbound HTTP calls. Default is disabled for lab/self-signed targets. |
 | `--oidc-url URL` | OIDC issuer URL for token fetch (e.g. http://keycloak:8080/realms/myapp). Used with --client-id and --client-secret for automatic token acquisition. Without it, an issuer the target advertises is used only if its token endpoint is on the target's host. |
@@ -199,6 +201,7 @@ Each variable supplies the default for one flag; passing the flag wins. Only nam
 | `MCP_OIDC_RESOURCE` | `--oidc-resource` |
 | `MCP_OIDC_SCOPE` | `--oidc-scope` |
 | `MCP_OIDC_URL` | `--oidc-url` |
+| `MCP_SECOND_AUTH_TOKEN` | `--second-auth-token` |
 | `NO_COLOR` | `--no-color` |
 
 ## Subcommand: `mcpnuke diff`

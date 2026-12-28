@@ -233,6 +233,7 @@ class TestGeneratedCLIReference:
         canary = "s3cr3t-canary-value-do-not-emit"
         secret_vars = (
             "MCP_AUTH_TOKEN",
+            "MCP_SECOND_AUTH_TOKEN",
             "MCP_CLIENT_SECRET",
             "MCP_INTROSPECT_CLIENT_SECRET",
             "MCPNUKE_K8S_TOKEN",

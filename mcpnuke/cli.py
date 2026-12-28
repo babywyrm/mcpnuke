@@ -14,8 +14,9 @@ from mcpnuke.reporting.owasp import LLM_EDITIONS
 # so alias the real one here rather than weakening the helpers to Any.
 ArgumentGroup = argparse._ArgumentGroup
 
-# Env var for auth token (alternative to --auth-token)
+# Env vars for auth tokens (alternatives to --auth-token / --second-auth-token)
 AUTH_TOKEN_ENV = "MCP_AUTH_TOKEN"
+SECOND_AUTH_TOKEN_ENV = "MCP_SECOND_AUTH_TOKEN"
 
 # Built-in public targets (DVMCP, demo servers — run locally)
 PUBLIC_TARGETS_FILE = Path(__file__).parent / "data" / "public_targets.txt"
@@ -99,6 +100,22 @@ def _add_auth_arguments(group: ArgumentGroup) -> None:
         default=None,
         help="Read the bearer token from FILE (avoids ps aux exposure). "
         "--auth-token wins when both are set.",
+    )
+    group.add_argument(
+        "--second-auth-token",
+        metavar="TOKEN",
+        default=os.environ.get(SECOND_AUTH_TOKEN_ENV) or None,
+        help="Second bearer token for two-principal authorization probing "
+        "(cross-tenant IDOR and cross-role replay). "
+        f"Or set {SECOND_AUTH_TOKEN_ENV} env var. "
+        "Prefer --second-auth-token-file to avoid ps(1) exposure.",
+    )
+    group.add_argument(
+        "--second-auth-token-file",
+        metavar="FILE",
+        default=None,
+        help="Read the second bearer token from FILE (avoids ps aux exposure). "
+        "--second-auth-token wins when both are set.",
     )
     group.add_argument(
         "--header",

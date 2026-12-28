@@ -478,6 +478,9 @@ def load_auth_secret_files(args: argparse.Namespace) -> None:
     token_file = getattr(args, "auth_token_file", None)
     if not getattr(args, "auth_token", None) and token_file:
         args.auth_token = read_secret_file(token_file)
+    second_token_file = getattr(args, "second_auth_token_file", None)
+    if not getattr(args, "second_auth_token", None) and second_token_file:
+        args.second_auth_token = read_secret_file(second_token_file)
     secret_file = getattr(args, "client_secret_file", None)
     if not getattr(args, "client_secret", None) and secret_file:
         args.client_secret = read_secret_file(secret_file)

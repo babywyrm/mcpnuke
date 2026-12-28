@@ -47,6 +47,7 @@ class ProbeOpts(TypedDict, total=False):
     deterministic: bool
     tls_verify: bool
     extra_headers: dict[str, str] | None
+    second_auth_token: str | None
     inference_host: str | None
     inference_scan: bool
     inference_baseline: str | None

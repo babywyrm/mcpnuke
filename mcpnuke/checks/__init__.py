@@ -141,6 +141,7 @@ from mcpnuke.checks.theft import check_token_theft
 from mcpnuke.checks.tool_output_poisoning import check_credential_forwarding, check_tool_output_poisoning
 from mcpnuke.checks.tool_response_injection import check_tool_response_injection
 from mcpnuke.checks.transport import check_sse_security
+from mcpnuke.checks.two_principal import check_two_principal_auth
 from mcpnuke.checks.webhook_persistence import check_webhook_persistence
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.terminal import escape
@@ -260,6 +261,11 @@ _JWT_CHECK_NAMES: tuple[str, ...] = (
 # findings they emit are dpop_not_enforced, dpop_header_not_validated and
 # dpop_binding_not_enforced.
 _DPOP_CHECK_NAMES: tuple[str, ...] = tuple(name for name, _ in DPOP_PROBES)
+
+# Opt-in two-principal authorization probe (--second-auth-token); runs only
+# when a second bearer token is supplied on an HTTP-capable transport with
+# invocation enabled.
+_TWO_PRINCIPAL_CHECK_NAMES: tuple[str, ...] = ("two_principal_auth",)
 
 _LIGHT_BEHAVIORAL_CHECK_NAMES: tuple[str, ...] = (
     "rug_pull",
@@ -523,6 +529,11 @@ def run_all_checks(
     # hardcoded. See the tables above _build_deep_checks().
     has_jwt = bool(result.auth_context.get("_raw_token") or result.auth_context.get("jwt_claims_summary"))
     dpop_capable = has_jwt and dpop_probeable(session)
+    two_principal_capable = (
+        bool(opts.get("second_auth_token"))
+        and not no_invoke
+        and dpop_probeable(session)
+    )
     total_checks = len(_STATIC_CHECK_NAMES)
     if has_jwt:
         total_checks += len(_JWT_CHECK_NAMES)
@@ -530,6 +541,8 @@ def run_all_checks(
         total_checks += len(_DPOP_CHECK_NAMES)
     if not no_invoke:
         total_checks += len(_LIGHT_BEHAVIORAL_CHECK_NAMES) + len(deep_checks)
+    if two_principal_capable:
+        total_checks += len(_TWO_PRINCIPAL_CHECK_NAMES)
     if base and sse_path:
         total_checks += len(_TRANSPORT_CHECK_NAMES)
     if base:
@@ -666,6 +679,9 @@ def run_all_checks(
         else:
             for name, fn, a, kw in deep_checks:
                 _run(name, fn, *a, **kw)
+
+        if two_principal_capable:
+            _run("two_principal_auth", check_two_principal_auth, session, result, probe_opts=opts)
 
         behavioral_count = len(result.findings) - static_count
         if verbose:

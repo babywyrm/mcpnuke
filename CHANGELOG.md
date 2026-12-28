@@ -4,6 +4,17 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Two-principal authorization probing (`--second-auth-token`, `--second-auth-token-file`, `MCP_SECOND_AUTH_TOKEN`).**
+  New opt-in `two_principal_auth` behavioral check for HTTP-family MCP
+  targets that replays primary object-ID reads (`MCP-T20`) and
+  tenant-scoped reads (`MCP-T11`) under a second bearer credential, and
+  verifies cross-role boundaries (`MCP-T04`: read-only write visibility,
+  live write execution, and hidden-tool `tools/call` bypass). Honors
+  `--safe-mode` and `--no-invoke`, isolates `Mcp-Session-Id` per
+  principal, and scrubs the second credential from all output.
+
 ### Fixed
 
 - **Bounded HTTP response decompression and DNS-pinned metadata host guard.**

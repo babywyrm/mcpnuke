@@ -1,7 +1,7 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-111 checks in total: 85 in the check inventory in `mcpnuke/checks/__init__.py`,
+112 checks in total: 86 in the check inventory in `mcpnuke/checks/__init__.py`,
 plus the 26 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
@@ -55,6 +55,7 @@ bug in this file, and fix it here.
 | Static | Always. |
 | JWT / identity | Presented-token `jwt_*` checks only when a token is supplied (`--auth-token`, OIDC, or an introspected token). `jwt_from_output` is static and always runs. |
 | DPoP | Only with a token **and** an HTTP-family transport whose endpoint is resolved. |
+| Two-principal authorization | Only with `--second-auth-token` (or `--second-auth-token-file` / `MCP_SECOND_AUTH_TOKEN`), an HTTP-family transport with a resolved endpoint, and invocation enabled (skipped under `--no-invoke`). |
 | Light behavioral + deep probes | Unless `--no-invoke`. `--fast` and `--coverage N` sample tools for these probes only. Static checks still read the full catalog. `--fast` also drops the heavy and state-mutating probes. |
 | Transport | Only when a base URL and an SSE path were both resolved. |
 | Target surface, Teleport discovery | Only when a base URL was resolved. |
@@ -213,6 +214,7 @@ back. All of them are skipped by `--no-invoke`.
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
 | `object_idor_probe` | CRITICAL–HIGH | Two calls to a static `object_idor` candidate that differ only in the object id. Distinct successful records are HIGH; a payload that also carries a credential pattern or an `approval_token` / `password` / `secret` field is CRITICAL. Error, empty, identical echo, or a single success is not IDOR. `--safe-mode` skips dangerous candidates. MCP-T20 |
 | `audit_evasion_probe` | HIGH | When the sample exposes a log-read tool (matched by tool name, not description prose), invokes one safe source tool with a dedicated audit canary and reads logs once. Dot-namespaced log readers pair only with source tools in the same namespace. HIGH only when both calls succeed and neither the canary nor the source tool name appears in the log output. Quiet when no log-read tool exists, when either call errors, or when `--safe-mode` skips either side. MCP-T13 |
+| `two_principal_auth` | CRITICAL–HIGH | Opt-in via `--second-auth-token` / `--second-auth-token-file` on HTTP-family transports. Replays primary object-ID reads (MCP-T20) and primary tenant-scoped reads (MCP-T11) under the second bearer token (HIGH when the second principal receives the same non-trivial record, CRITICAL when credentials or secret fields are present), and tests cross-role boundaries (MCP-T04: HIGH when a read-only second token sees write-class tools in `tools/list`, CRITICAL when it successfully executes a write-class tool or a tool omitted from its own `tools/list`). Honors `--safe-mode` and `--no-invoke`; skips when tokens are identical or on stdio/ToolServer. |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample
 (`--fast` is 5). Static checks read the enumerated catalog either way, so a
