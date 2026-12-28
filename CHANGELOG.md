@@ -26,6 +26,12 @@ All notable changes to this submodule are documented here.
 
 ### Changed
 
+- **`dpop_not_enforced` lowered from HIGH to MEDIUM.** Accepting plain
+  bearer tokens without RFC 9449 DPoP remains reported and attributed to
+  `MCP-T43`, but no longer fails default `--fail-on high` CI on ordinary
+  authenticated OAuth servers. Servers that claim DPoP and accept
+  malformed or unbound proofs (`dpop_header_not_validated`,
+  `dpop_binding_not_enforced`) remain HIGH.
 - **Lockfile refresh.** Upgraded direct and transitive dependencies in
   `uv.lock`, including `anthropic 2.25.0`, `boto3 1.45.7`,
   `fastapi 0.168.4`, `starlette 1.11.2`, `uvicorn 0.58.0`,

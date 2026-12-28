@@ -335,7 +335,7 @@ attack path was exercised and blocked, which is not the same as not testing it.
 | `init` | HIGH | Handshake failed. A JSON-RPC error (e.g. `-32001 identity verification failed`) names the code and message. No reply at all is still "No response to MCP initialize". Enumerator, not the check inventory |
 | `differential` | CRITICAL–MEDIUM | Tool surface changed since `--baseline`. Description or schema drift on a previously approved tool is CRITICAL (MCP-T03 rug pull). A tool added or removed since the baseline is MEDIUM. Silent when the inventory matches. Uses the full enumerated catalog even under `--fast`. Not in the progress count — post-scan, like `auth` |
 | `sse_security` | HIGH–MEDIUM | Unauthenticated SSE stream, CORS misconfiguration, cross-origin POST |
-| `dpop_not_enforced` | HIGH | Request accepted with no DPoP proof — a stolen bearer token replays without the paired key (RFC 9449 §7). MCP-T43 |
+| `dpop_not_enforced` | MEDIUM | Request accepted with no DPoP proof — a stolen bearer token replays without the paired key (RFC 9449 §7). Plain bearer auth is reported as MEDIUM so it stays visible without tripping default `--fail-on high` CI; a DPoP-enforcing server accepting malformed or unbound proofs stays HIGH. MCP-T43 |
 | `dpop_header_not_validated` | HIGH | A malformed DPoP header is accepted, so the proof is decorative (RFC 9449 §7.1). MCP-T43 |
 | `dpop_binding_not_enforced` | HIGH | Proof accepted without `htm`/`htu`, so it replays against any endpoint (RFC 9449 §4.2). MCP-T43 |
 | `multi_vector` | CRITICAL | 2+ dangerous vulnerability categories active on one server. A category counts only if it has a finding at **MEDIUM or above** — a CRITICAL claim should not rest on evidence we ourselves graded LOW |
@@ -352,6 +352,6 @@ and `--no-invoke` does not suppress them.
 
 | Probe | Finding | Severity | Meaning |
 |-------|---------|----------|---------|
-| `dpop_no_header` | `dpop_not_enforced` | HIGH | Request accepted with no proof; a stolen bearer token replays without the paired key (§7) |
+| `dpop_no_header` | `dpop_not_enforced` | MEDIUM | Request accepted with no proof; a stolen bearer token replays without the paired key (§7) |
 | `dpop_malformed` | `dpop_header_not_validated` | HIGH | A malformed proof is accepted, so the header is decorative (§7.1) |
 | `dpop_missing_binding` | `dpop_binding_not_enforced` | HIGH | Proof accepted without `htm`/`htu`, so it replays against any endpoint (§4.2) |

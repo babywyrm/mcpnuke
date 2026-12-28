@@ -117,7 +117,7 @@ def _probe_no_dpop_header(result: TargetResult, session: HTTPCapableSession) -> 
         _add(
             result,
             "dpop_not_enforced",
-            "HIGH",
+            "MEDIUM",
             (
                 "Server accepted an MCP request without a DPoP proof header. "
                 "RFC 9449 §7 requires a fresh proof on every request. "

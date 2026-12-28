@@ -54,13 +54,6 @@ _EXPECTED: dict[tuple[str, str], str] = {
         "dot-separated `file.read`, so this was a false negative that the "
         "anchoring fix closed rather than a false positive it introduced."
     ),
-    ("dpop_not_enforced", "without a DPoP proof header"): (
-        "The target authenticates with a plain bearer token and does not "
-        "implement RFC 9449, so a stolen token is replayable. True, and a "
-        "deliberate property of the fixture: DPoP is uncommon enough that "
-        "requiring it here would stop the target from resembling a real "
-        "server. Fires once, not three times, since the DPoP redundancy fix."
-    ),
 }
 
 

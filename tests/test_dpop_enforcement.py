@@ -204,7 +204,7 @@ class TestNoDpopHeaderProbe:
         _probe_no_dpop_header(result, _session(200))
 
         assert [f.check for f in result.findings] == ["dpop_not_enforced"]
-        assert result.findings[0].severity == "HIGH"
+        assert result.findings[0].severity == "MEDIUM"
         assert result.findings[0].taxonomy_id == "MCP-T43"
 
     def test_401_is_clean(self):
