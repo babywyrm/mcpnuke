@@ -173,6 +173,20 @@ mcpnuke --targets https://mcp.example.com/mcp --auth-token-file ./token --tls-ve
 The token stays in the file, not in the process list. OIDC, DPoP, and
 JWKS are in [section 10](#10-oauthjwt-validation).
 
+### "Does tenant or role isolation actually hold?"
+
+```bash
+mcpnuke --targets https://mcp.example.com/mcp \
+  --auth-token-file ./principal-a.token \
+  --second-auth-token-file ./principal-b.token \
+  --safe-mode --tls-verify
+```
+
+Replays object-ID reads (MCP-T20) and tenant-scoped reads (MCP-T11) as
+the second principal with an isolated `Mcp-Session-Id`, and checks
+cross-role `tools/list` / `tools/call` enforcement (MCP-T04). Keep
+`--safe-mode` to skip live write-class invocations.
+
 ### "I just want the right defaults for a known host"
 
 ```bash

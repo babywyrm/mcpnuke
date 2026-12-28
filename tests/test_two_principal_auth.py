@@ -641,3 +641,106 @@ class TestOrchestratorWiring:
             probe_opts={"second_auth_token": "tok-2", "no_invoke": True},
         )
         assert "two_principal_auth" not in result_no_inv.timings
+
+
+class TestSseSecondPrincipal:
+    def test_sse_session_opens_isolated_second_sse_and_closes(
+        self, monkeypatch: pytest.MonkeyPatch, result_with_tools: Any
+    ) -> None:
+        from mcpnuke.checks import two_principal as tp_mod
+        from mcpnuke.core.transports.sse import MCPSession
+
+        record = json.dumps({"order_id": "1", "owner": "alice", "total": 50})
+        result = result_with_tools([{
+            "name": "get_order",
+            "inputSchema": {"properties": {"order_id": {"type": "string"}}, "required": ["order_id"]},
+        }])
+        result.auth_context = {"_raw_token": "p1"}
+
+        created: list[dict[str, Any]] = []
+
+        class _FakeSse(MCPSession):
+            def __init__(
+                self,
+                base: str,
+                sse_path: str,
+                timeout: float = 25.0,
+                auth_token: str | None = None,
+                verify_tls: bool = False,
+                extra_headers: dict[str, Any] | None = None,
+            ) -> None:
+                self.base = base
+                self.sse_url = base + sse_path
+                self.post_url = base + "/messages"
+                self.timeout = timeout
+                self.protocol_mode = LEGACY
+                self._auth_token = auth_token
+                self.closed = False
+                created.append({"base": base, "sse_path": sse_path, "auth_token": auth_token, "inst": self})
+
+            def wait_ready(self, timeout: float = 10.0) -> bool:
+                return True
+
+            def call(
+                self,
+                method: str,
+                params: dict[str, Any] | None = None,
+                timeout: float | None = None,
+                retries: int = 2,
+            ) -> dict[str, Any] | None:
+                if method == "initialize":
+                    return {"jsonrpc": "2.0", "id": 1, "result": {"serverInfo": {"name": "sse"}}}
+                if method == "tools/list":
+                    return {"jsonrpc": "2.0", "id": 2, "result": {"tools": result.tools}}
+                return _ok_tool_resp(record)
+
+            def close(self) -> None:
+                self.closed = True
+
+        primary = _FakeSse("http://sse.test", "/sse", auth_token="p1")
+        created.clear()
+        monkeypatch.setattr(tp_mod, "MCPSession", _FakeSse)
+
+        check_two_principal_auth(primary, result, probe_opts={"second_auth_token": "p2"})
+
+        assert len(created) == 1
+        assert created[0]["sse_path"] == "/sse"
+        assert created[0]["auth_token"] == "p2"
+        assert created[0]["inst"].closed is True
+        assert any(f.taxonomy_id == "MCP-T20" for f in result.findings)
+
+    def test_sse_second_session_closes_when_not_ready(
+        self, monkeypatch: pytest.MonkeyPatch, result_with_tools: Any
+    ) -> None:
+        from mcpnuke.checks import two_principal as tp_mod
+        from mcpnuke.core.transports.sse import MCPSession
+
+        result = result_with_tools([_ORDER_TOOL])
+        result.auth_context = {"_raw_token": "p1"}
+        instances: list[Any] = []
+
+        class _UnreadySse(MCPSession):
+            def __init__(self, base: str, sse_path: str, **_kw: Any) -> None:
+                self.base = base
+                self.sse_url = base + sse_path
+                self.post_url = base + "/messages"
+                self.timeout = 10.0
+                self.protocol_mode = LEGACY
+                self.closed = False
+                instances.append(self)
+
+            def wait_ready(self, timeout: float = 10.0) -> bool:
+                return False
+
+            def close(self) -> None:
+                self.closed = True
+
+        primary = _UnreadySse("http://sse.test", "/sse")
+        instances.clear()
+        monkeypatch.setattr(tp_mod, "MCPSession", _UnreadySse)
+
+        check_two_principal_auth(primary, result, probe_opts={"second_auth_token": "p2"})
+
+        assert len(instances) == 1
+        assert instances[0].closed is True
+        assert result.findings == []

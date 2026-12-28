@@ -93,7 +93,8 @@ fit for that ID.
 ### Tier 1 — DONE (high-value, directly scannable from outside)
 
 > **Completed 2026-06-28.** Live-verified against DVMCP on a K3s cluster.
-> Coverage then: 14 → 22 IDs. T11 still needs multi-auth infra.
+> Coverage then: 14 → 22 IDs. Behavioral T11 multi-principal probing now
+> ships via `two_principal_auth` (`--second-auth-token`).
 
 | ID | Threat | Approach |
 |----|--------|----------|
@@ -103,7 +104,7 @@ fit for that ID.
 | ✅ **MCP-T05** | Cross-Tool Context Poisoning | `command_injection_broad.py` |
 | ✅ **MCP-T08** | Supply Chain via Content | `remote_package_exec.py` |
 | ✅ **MCP-T10** | Hallucination-Driven Destruction | `agentic_loop.py` |
-| ✅ **MCP-T11** | Cross-Tenant Memory Leak | `taxonomy_coverage.py` (`cross_tenant_memory_leak`) |
+| ✅ **MCP-T11** | Cross-Tenant Memory Leak | `taxonomy_coverage.py` (`cross_tenant_memory_leak`), `two_principal.py` (`two_principal_auth`) |
 | ✅ **MCP-T13** | Audit Log Evasion | `audit_evasion.py` (`audit_evasion`, `audit_evasion_probe`) |
 | ✅ **MCP-T15** | Error Information Disclosure | `model_routing.py` |
 
