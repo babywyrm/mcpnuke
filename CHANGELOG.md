@@ -4,6 +4,18 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Static taxonomy checks stay quiet on ordinary SaaS and developer parameters.**
+  Context-qualified ambiguous parameter names in `taxonomy_coverage.py`
+  (`tenant_id`/`workspace_id`, `auth_mode`, `redirect_url`/`forward_url`,
+  `cache_name`, `pr_diff`/`diff_text`, `document_text`, and
+  `conversation_history`), matched `sid` by token instead of substring in
+  `cached_session_exposure`, anchored `role_escalation_tool` and
+  `subprocess_cred_inheritance` against ordinary English/Git verbs
+  (`become`, `promote`, `elevation`, `git fork`), and fixed the
+  double-escaped `sh -c` regex in `shell_wrapping_injection`.
+
 ### Changed
 
 - **Lockfile refresh.** Upgraded direct and transitive dependencies in
