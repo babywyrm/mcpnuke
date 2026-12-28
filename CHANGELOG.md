@@ -13,7 +13,9 @@ All notable changes to this submodule are documented here.
   verifies cross-role boundaries (`MCP-T04`: read-only write visibility,
   live write execution, and hidden-tool `tools/call` bypass). Honors
   `--safe-mode` and `--no-invoke`, isolates `Mcp-Session-Id` per
-  principal, and scrubs the second credential from all output.
+  principal, scrubs the second credential from all output, and integrates
+  with Priority actions, SARIF remediation, and `--generate-policy`
+  (`HOLD` rules for `two_principal_auth` and `object_idor_probe`).
 
 ### Fixed
 

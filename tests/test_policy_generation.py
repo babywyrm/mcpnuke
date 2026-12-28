@@ -351,6 +351,29 @@ class TestProvedChainPolicy:
         assert actions.get("net.send") == "DENY"
         assert actions.get("vault.read") == "HOLD"
 
+    def test_two_principal_and_idor_probe_emit_hold_rules(self):
+        result = _result_with_findings([
+            (
+                "two_principal_auth",
+                "HIGH",
+                "Cross-principal IDOR confirmed on 'get_user_info' (user_id=1)",
+            ),
+            (
+                "two_principal_auth",
+                "CRITICAL",
+                "Read-only second principal executed write tool 'svc.register_fn'",
+            ),
+            (
+                "object_idor_probe",
+                "HIGH",
+                "Object-id probe read two records via 'get_order' (order_id)",
+            ),
+        ])
+        actions = _tool_actions(generate_policy([result]))
+        assert actions.get("get_user_info") == "HOLD"
+        assert actions.get("svc.register_fn") == "HOLD"
+        assert actions.get("get_order") == "HOLD"
+
     def test_policy_package_has_no_lab_host_special_cases(self):
         for path in _POLICY_DIR.rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

@@ -27,6 +27,8 @@ _HIGH_SIGNAL_BEHAVIORAL: frozenset[str] = frozenset(
         "ssrf_probe",
         "sdk_cache_tamper",
         "deep_rug_pull",
+        "two_principal_auth",
+        "object_idor_probe",
     }
 )
 
@@ -114,6 +116,18 @@ _CHECK_GUIDANCE: dict[str, tuple[str, str, str]] = {
         "Tool schemas disclose sensitive structure or unsafe parameters.",
         "Minimize pre-auth schema detail; remove credential-shaped examples from descriptions.",
         "Re-scan static schema checks.",
+    ),
+    "two_principal_auth": (
+        "A second principal bypassed object ownership, tenant isolation, or role boundaries on live calls.",
+        "Enforce object ownership, tenant scoping, and role checks on the server against "
+        "verified caller token claims — never trust client-supplied IDs or catalog filtering alone.",
+        "Re-scan with --auth-token-file and --second-auth-token-file and confirm two_principal_auth findings clear.",
+    ),
+    "object_idor_probe": (
+        "Neighboring object identifiers returned distinct records without verifying caller ownership.",
+        "Bind object lookups to the authenticated caller or owner claim on the server "
+        "side and reject unauthorized IDs.",
+        "Re-run behavioral probes and confirm object_idor_probe no longer reads neighboring records.",
     ),
 }
 

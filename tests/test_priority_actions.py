@@ -266,3 +266,32 @@ def test_collapse_counts_are_independent_per_url():
     by_target = {a.target: a for a in actions if a.check == "excessive_permissions"}
     assert by_target["http://a/mcp"].collapsed_count == 2
     assert by_target["http://b/mcp"].collapsed_count == 1
+
+
+def test_two_principal_auth_and_idor_probe_rank_as_high_signal_with_tailored_guidance():
+    findings = [
+        _f("schema_risk", "HIGH", "Generic schema issue"),
+        _f(
+            "two_principal_auth",
+            "HIGH",
+            "Cross-principal IDOR confirmed on 'get_order' (order_id=1)",
+            taxonomy_id="MCP-T20",
+        ),
+        _f(
+            "object_idor_probe",
+            "HIGH",
+            "Object-id probe read two records via 'get_ticket' (ticket_id)",
+            taxonomy_id="MCP-T20",
+        ),
+    ]
+    actions = rank_priority_actions(findings)
+    assert actions[0].check in {"two_principal_auth", "object_idor_probe"}
+    assert actions[1].check in {"two_principal_auth", "object_idor_probe"}
+    assert actions[2].check == "schema_risk"
+
+    tp_guidance = guidance_for("two_principal_auth", "behavioral finding")
+    assert "second-auth-token" in tp_guidance.verify
+    assert "caller" in tp_guidance.fix.lower() or "principal" in tp_guidance.fix.lower()
+
+    idor_guidance = guidance_for("object_idor_probe", "behavioral finding")
+    assert "owner" in idor_guidance.fix.lower() or "caller" in idor_guidance.fix.lower()

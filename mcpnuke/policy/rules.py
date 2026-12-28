@@ -64,6 +64,16 @@ FINDING_TO_ACTION: dict[str, dict[str, Any]] = {
         "reason": "state mutation detected",
         "hold": {"timeout": "3m", "onTimeout": "DENY"},
     },
+    "two_principal_auth": {
+        "action": "HOLD",
+        "reason": "cross-principal authorization bypass confirmed",
+        "hold": {"timeout": "5m", "onTimeout": "DENY"},
+    },
+    "object_idor_probe": {
+        "action": "HOLD",
+        "reason": "object IDOR probe confirmed",
+        "hold": {"timeout": "5m", "onTimeout": "DENY"},
+    },
 
     # SCOPE — allow but modify
     "token_theft": {

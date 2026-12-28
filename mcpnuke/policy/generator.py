@@ -232,6 +232,12 @@ def _extract_tool_name(finding: Finding) -> str:
         matches = re.findall(r"tool '([^']+)'", field)
         if matches:
             return str(matches[0])
+        matches = re.findall(r"\b(?:on|via) '([a-zA-Z_][a-zA-Z0-9_.]*)'", field)
+        if matches:
+            return str(matches[0])
+        matches = re.findall(r"\btool=([a-zA-Z_][a-zA-Z0-9_.]*)", field)
+        if matches:
+            return str(matches[0])
         matches = re.findall(r"\[([a-zA-Z_][a-zA-Z0-9_.]*)\]", field)
         if matches:
             return str(matches[0])
