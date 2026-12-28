@@ -41,6 +41,6 @@ def test_timing_recorded_on_unreachable():
     mock_client.__exit__ = MagicMock(return_value=False)
 
     r = TargetResult(url="http://192.0.2.1:1/sse")
-    with patch("mcpnuke.checks.actuator_probe.httpx.Client", return_value=mock_client):
+    with patch("httpx.Client", return_value=mock_client):
         check_actuator_probe("http://192.0.2.1:1", r)
     assert "actuator_probe" in r.timings

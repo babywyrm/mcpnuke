@@ -14,7 +14,7 @@ import httpx
 
 from mcpnuke.core.constants import build_jsonrpc_request as _jrpc
 from mcpnuke.core.protocol import LEGACY
-from mcpnuke.core.transports.http import _auth_headers, _mcp_headers, _same_host_hooks, merge_headers
+from mcpnuke.core.transports.http import _auth_headers, _mcp_headers, build_http_client, merge_headers
 
 _DEFAULT_PORTS: dict[str, int] = {"http": 80, "https": 443}
 
@@ -54,9 +54,11 @@ class MCPSession:
         # Why the stream ended before close(). Responses only arrive on it,
         # so once set every call goes unanswered.
         self.stream_lost: Exception | None = None
-        self._client = httpx.Client(
-            verify=verify_tls, timeout=timeout, follow_redirects=True,
-            event_hooks=_same_host_hooks(self.sse_url),
+        self._client = build_http_client(
+            verify_tls=verify_tls,
+            timeout=timeout,
+            follow_redirects=True,
+            home_url=self.sse_url,
         )
         self._listener = threading.Thread(
             target=self._listen, daemon=True, name=f"sse-{base}"

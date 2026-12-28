@@ -8,13 +8,16 @@ from mcpnuke.checks.base import time_check
 from mcpnuke.core.constants import MCP_INIT_PARAMS
 from mcpnuke.core.constants import build_jsonrpc_request as _jrpc
 from mcpnuke.core.models import TargetResult
+from mcpnuke.core.transports.http import build_http_client
 
 
 def check_sse_security(
     base: str, sse_path: str, result: TargetResult, verify_tls: bool = False
 ) -> None:
     with time_check("sse_security", result):
-        client = httpx.Client(verify=verify_tls, timeout=8)
+        client = build_http_client(
+            verify_tls=verify_tls, timeout=8, follow_redirects=False, home_url=base
+        )
         try:
             with client.stream(
                 "GET",

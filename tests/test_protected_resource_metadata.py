@@ -251,10 +251,10 @@ class _RecordingClient:
 
 
 def _fetch_verify_values(monkeypatch, probe_opts: dict[str, Any]) -> list[object]:
-    from mcpnuke.checks import protected_resource_metadata as prm
+    import httpx
 
     _RecordingClient.seen = []
-    monkeypatch.setattr(prm.httpx, "Client", _RecordingClient)
+    monkeypatch.setattr(httpx, "Client", _RecordingClient)
     check_protected_resource_metadata(_HTTP(), _result(), probe_opts=probe_opts)
     return _RecordingClient.seen
 

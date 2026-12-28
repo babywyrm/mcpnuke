@@ -28,7 +28,7 @@ def _verify_flags(target: str, call) -> list[object]:
 def test_actuator_probe_verifies_when_asked() -> None:
     r = TargetResult(url="https://t")
     flags = _verify_flags(
-        "mcpnuke.checks.actuator_probe.httpx.Client",
+        "httpx.Client",
         lambda: check_actuator_probe("https://t", r, verify_tls=True),
     )
     assert flags == [True]
@@ -37,7 +37,7 @@ def test_actuator_probe_verifies_when_asked() -> None:
 def test_actuator_exploitation_verifies_when_asked() -> None:
     r = TargetResult(url="https://t")
     flags = _verify_flags(
-        "mcpnuke.checks.actuator_probe.httpx.Client",
+        "httpx.Client",
         lambda: _check_actuator_exploitation(
             "https://t", r, {"/actuator/heapdump"}, verify_tls=True
         ),
@@ -48,7 +48,7 @@ def test_actuator_exploitation_verifies_when_asked() -> None:
 def test_actuator_probe_default_stays_unverified() -> None:
     r = TargetResult(url="https://t")
     flags = _verify_flags(
-        "mcpnuke.checks.actuator_probe.httpx.Client",
+        "httpx.Client",
         lambda: check_actuator_probe("https://t", r),
     )
     assert flags == [False]

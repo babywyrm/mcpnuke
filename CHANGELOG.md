@@ -6,6 +6,14 @@ All notable changes to this submodule are documented here.
 
 ### Fixed
 
+- **Bounded HTTP response decompression and DNS-pinned metadata host guard.**
+  All target-facing HTTP clients now route through `build_http_client()`,
+  which caps raw and `zlib`-decompressed response bodies at 16 MiB
+  (mitigating `CVE-2026-142228` zip bombs and oversized chunked bodies
+  while keeping uncompressed SSE event streams intact) and resolves
+  non-home hostnames once inside `_MetadataSafeBackend` before dialing
+  the checked IP directly to close DNS rebinding to cloud metadata
+  services.
 - **Static taxonomy checks stay quiet on ordinary SaaS and developer parameters.**
   Context-qualified ambiguous parameter names in `taxonomy_coverage.py`
   (`tenant_id`/`workspace_id`, `auth_mode`, `redirect_url`/`forward_url`,

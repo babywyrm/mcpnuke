@@ -12,10 +12,9 @@ Phase 2 (active):  POST-based exploitation probes for Spring Boot
 """
 
 
-import httpx
-
 from mcpnuke.checks.base import time_check
 from mcpnuke.core.models import TargetResult
+from mcpnuke.core.transports.http import build_http_client
 from mcpnuke.patterns.credentials import CONTENT_CREDENTIALS, find_credential
 
 DEBUG_ENDPOINTS = [
@@ -113,7 +112,9 @@ def check_actuator_probe(
     without credentials.
     """
     with time_check("actuator_probe", result):
-        client = httpx.Client(verify=verify_tls, timeout=5, follow_redirects=True)
+        client = build_http_client(
+            verify_tls=verify_tls, timeout=5, follow_redirects=True, home_url=base_url
+        )
         reachable_actuator_paths: set[str] = set()
         try:
             for path, default_sev, description in DEBUG_ENDPOINTS:
@@ -164,7 +165,9 @@ def _check_actuator_exploitation(
     and shutdown come last to avoid disrupting the target before other
     probes complete.
     """
-    client = httpx.Client(verify=verify_tls, timeout=5, follow_redirects=True)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=5, follow_redirects=True, home_url=base_url
+    )
     try:
         # Heap dump — GET probe (binary response, checked separately)
         if _ACTUATOR_HEAPDUMP_PATH in reachable_paths:

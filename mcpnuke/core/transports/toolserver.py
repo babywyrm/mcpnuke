@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 
 from mcpnuke.core.protocol import LEGACY
-from mcpnuke.core.transports.http import _same_host_hooks, merge_headers
+from mcpnuke.core.transports.http import build_http_client, merge_headers
 
 _DEFAULT_TOOL_NAMES_FILE = Path(__file__).parent.parent.parent / "data" / "tool_names.txt"
 
@@ -120,9 +120,11 @@ class ToolServerSession:
         # negotiated mode is readable from any transport.
         self.protocol_mode = LEGACY
         self._headers = headers or {"Content-Type": "application/json"}
-        self._client = httpx.Client(
-            verify=verify_tls, timeout=timeout, follow_redirects=True,
-            event_hooks=_same_host_hooks(post_url),
+        self._client = build_http_client(
+            verify_tls=verify_tls,
+            timeout=timeout,
+            follow_redirects=True,
+            home_url=post_url,
         )
         self._discovered_tools: list[dict[str, Any]] = []
         self._tool_names_file = tool_names_file

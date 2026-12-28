@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import httpx
 
 from mcpnuke.core.constants import MCP_INIT_PARAMS
-from mcpnuke.core.transports.http import _same_host_hooks
+from mcpnuke.core.transports.http import build_http_client
 from mcpnuke.patterns.credentials import redact_credentials
 
 
@@ -167,7 +167,9 @@ def fetch_token_introspection(
     if client_secret:
         data["client_secret"] = client_secret
 
-    client = httpx.Client(verify=verify_tls, timeout=timeout)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=timeout, follow_redirects=False, home_url=introspect_url
+    )
     try:
         r = client.post(introspect_url, data=data, headers=headers)
         if r.status_code != 200:
@@ -221,7 +223,9 @@ def fetch_jwks(
     headers: dict[str, str] = {}
     if extra_headers:
         headers.update(extra_headers)
-    client = httpx.Client(verify=verify_tls, timeout=timeout)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=timeout, follow_redirects=False, home_url=jwks_url
+    )
     try:
         r = client.get(jwks_url, headers=headers)
         if r.status_code != 200:
@@ -260,9 +264,8 @@ def detect_auth_requirements(
     if extra_headers:
         base_headers.update(extra_headers)
 
-    client = httpx.Client(
-        verify=verify_tls, timeout=timeout, follow_redirects=True,
-        event_hooks=_same_host_hooks(base),
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=timeout, follow_redirects=True, home_url=base
     )
     try:
         payload = {
@@ -405,7 +408,9 @@ def fetch_client_credentials_token(
         token_endpoint = oidc_url
     else:
         # Try OIDC discovery
-        with httpx.Client(verify=verify_tls, timeout=timeout) as client:
+        with build_http_client(
+            verify_tls=verify_tls, timeout=timeout, follow_redirects=False, home_url=oidc_url
+        ) as client:
             doc = _oidc_config(client, f"{oidc_url}/.well-known/openid-configuration", timeout)
         token_endpoint = doc.get("token_endpoint", "")
 
@@ -430,7 +435,9 @@ def fetch_client_credentials_token(
     if extra_headers:
         headers.update(extra_headers)
 
-    client = httpx.Client(verify=verify_tls, timeout=timeout)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=timeout, follow_redirects=False, home_url=token_endpoint
+    )
     try:
         r = client.post(
             token_endpoint,

@@ -17,13 +17,11 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
 
-import httpx
-
 from mcpnuke.checks._lane_helpers import lane_tagged
 from mcpnuke.checks.base import time_check
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.transports.base import MCPSessionProtocol
-from mcpnuke.core.transports.http import is_metadata_host
+from mcpnuke.core.transports.http import build_http_client, is_metadata_host
 
 _CHECK: str = "protected_resource_metadata"
 _add = lane_tagged(lane=5, transport="A")
@@ -38,7 +36,9 @@ def _httpx_get_json(url: str, verify: bool = False) -> dict[str, Any] | None:
     if is_metadata_host(urlparse(url).hostname or ""):
         return None
     try:
-        with httpx.Client(verify=verify, timeout=5.0, follow_redirects=False) as client:
+        with build_http_client(
+            verify_tls=verify, timeout=5.0, follow_redirects=False, home_url=None
+        ) as client:
             resp = client.get(url)
         if resp.status_code != 200:
             return None

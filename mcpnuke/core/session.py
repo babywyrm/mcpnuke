@@ -19,7 +19,7 @@ from mcpnuke.core.transports.http import (
     _auth_headers,
     _mcp_headers,
     _parse_sse_json,
-    _same_host_hooks,
+    build_http_client,
 )
 from mcpnuke.core.transports.sse import MCPSession
 from mcpnuke.core.transports.stdio import StdioSession
@@ -57,8 +57,11 @@ def _probe_sse_path(
 
     def _try() -> None:
         try:
-            with httpx.Client(
-                verify=verify_tls, timeout=httpx.Timeout(timeout, connect=4.0)
+            with build_http_client(
+                verify_tls=verify_tls,
+                timeout=httpx.Timeout(timeout, connect=4.0),
+                follow_redirects=False,
+                home_url=base,
             ) as c, c.stream(
                 "GET", url, headers=headers
             ) as resp:
@@ -133,8 +136,8 @@ def _detect_tool_server(
     paths_to_try.extend(TOOL_EXECUTE_PATHS)
 
     seen: set[str] = set()
-    client = httpx.Client(
-        verify=verify_tls, timeout=5, follow_redirects=True, event_hooks=_same_host_hooks(base)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=5, follow_redirects=True, home_url=base
     )
 
     try:
@@ -264,8 +267,8 @@ def detect_transport(
 
         session.close()
 
-    client = httpx.Client(
-        verify=verify_tls, timeout=8, follow_redirects=True, event_hooks=_same_host_hooks(base)
+    client = build_http_client(
+        verify_tls=verify_tls, timeout=8, follow_redirects=True, home_url=base
     )
 
     seen_post: set[str] = set()
