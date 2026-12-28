@@ -4,6 +4,8 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+## [6.25.0] - 2026-12-28
+
 ### Added
 
 - **Two-principal authorization probing (`--second-auth-token`, `--second-auth-token-file`, `MCP_SECOND_AUTH_TOKEN`).**

@@ -777,7 +777,7 @@ wheels = [
 
 [[package]]
 name = "mcpnuke"
-version = "6.24.0"
+version = "6.25.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
