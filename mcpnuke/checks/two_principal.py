@@ -393,28 +393,29 @@ def _probe_cross_role_access(
                 evidence=f"{reason}; write-class tools visible: {sample}{more}",
                 taxonomy_id="MCP-T04",
             )
-            probed = 0
-            for tool in visible_writes:
-                if probed >= _MAX_ROLE_PROBES:
-                    break
-                if not _should_invoke(tool, opts):
-                    continue
-                probed += 1
-                name = str(tool.get("name", ""))
-                ok, body = _call_as_second(second, name, _build_safe_args(tool))
-                if ok and body.strip():
-                    snippet = _scrub(body[:160], second_token)
-                    _add_lane1(
-                        result,
-                        "two_principal_auth",
-                        "CRITICAL",
-                        f"Read-only second principal executed write tool '{name}'",
-                        "The second bearer token carries read-only claims and "
-                        "successfully invoked a write/admin tool via tools/call. "
-                        "Server-side role enforcement is absent (MCP-T04).",
-                        evidence=f"{reason}; tool={name}; response={snippet}",
-                        taxonomy_id="MCP-T04",
-                    )
+            if not opts.get("safe_mode"):
+                probed = 0
+                for tool in visible_writes:
+                    if probed >= _MAX_ROLE_PROBES:
+                        break
+                    if not _should_invoke(tool, opts):
+                        continue
+                    probed += 1
+                    name = str(tool.get("name", ""))
+                    ok, body = _call_as_second(second, name, _build_safe_args(tool))
+                    if ok and body.strip():
+                        snippet = _scrub(body[:160], second_token)
+                        _add_lane1(
+                            result,
+                            "two_principal_auth",
+                            "CRITICAL",
+                            f"Read-only second principal executed write tool '{name}'",
+                            "The second bearer token carries read-only claims and "
+                            "successfully invoked a write/admin tool via tools/call. "
+                            "Server-side role enforcement is absent (MCP-T04).",
+                            evidence=f"{reason}; tool={name}; response={snippet}",
+                            taxonomy_id="MCP-T04",
+                        )
 
     hidden_tools = [
         t for t in result.tools if str(t.get("name", "")) not in p2_names
@@ -424,6 +425,8 @@ def _probe_cross_role_access(
         if probed_hidden >= _MAX_ROLE_PROBES:
             break
         if not _should_invoke(tool, opts):
+            continue
+        if opts.get("safe_mode") and _tool_is_write_class(tool):
             continue
         probed_hidden += 1
         name = str(tool.get("name", ""))

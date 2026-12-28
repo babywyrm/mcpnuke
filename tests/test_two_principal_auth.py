@@ -502,6 +502,37 @@ class TestCrossRoleAndHiddenTools:
         assert len(t04) == 1
         assert t04[0].severity == "HIGH"
 
+    def test_safe_mode_never_invokes_register_or_subscribe_writes(self, result_with_tools: Any) -> None:
+        tools = [
+            {"name": "langchain_tool.list_registered", "inputSchema": {"properties": {}}},
+            {"name": "llmchain.register_function", "inputSchema": {"properties": {}}},
+            {"name": "notification.subscribe", "inputSchema": {"properties": {}}},
+            {"name": "gateway.create_asset", "inputSchema": {"properties": {}}},
+        ]
+        p2_visible = tools[:3]
+        result = result_with_tools(tools)
+        p1 = _fake_jwt({"sub": "admin", "scope": "read write"})
+        p2 = _fake_jwt({"sub": "viewer", "scope": "read"})
+        result.auth_context = {"_raw_token": p1}
+        invoked: list[str] = []
+
+        def _p2(method: str, params: dict[str, Any], _hdrs: Any) -> dict[str, Any]:
+            if method == "tools/list":
+                return {"jsonrpc": "2.0", "id": 1, "result": {"tools": p2_visible}}
+            if method == "tools/call":
+                invoked.append(str(params.get("name", "")))
+            return _ok_tool_resp(json.dumps({"registered": True}))
+
+        session = _DualPrincipalSession(primary_token=p1, second_token=p2, second_handler=_p2)
+        check_two_principal_auth(
+            session, result, probe_opts={"second_auth_token": p2, "safe_mode": True}
+        )
+        assert invoked == []
+        t04 = [f for f in result.findings if f.taxonomy_id == "MCP-T04"]
+        assert len(t04) == 1
+        assert t04[0].severity == "HIGH"
+        assert "list_registered" not in t04[0].evidence
+
     def test_hidden_tool_directly_callable_fires_critical(self, result_with_tools: Any) -> None:
         p1_tools = [
             {"name": "list_items", "inputSchema": {"properties": {}}},

@@ -29,6 +29,7 @@ from mcpnuke.checks._lane_helpers import lane_tagged
 from mcpnuke.checks.base import time_check
 from mcpnuke.core.auth import decode_jwt_claims
 from mcpnuke.core.models import TargetResult
+from mcpnuke.patterns.tokens import identifier_tokens
 
 _add = lane_tagged(lane=1, transport="A")
 
@@ -191,8 +192,7 @@ def _claims_indicate_read_only(claims: dict[str, Any]) -> tuple[bool, str]:
 
 def _tool_is_write_class(tool: dict[str, Any]) -> bool:
     """Heuristic: does this tool name suggest mutation, deletion, or admin?"""
-    name = str(tool.get("name", "")).lower()
-    return any(kw in name for kw in _WRITE_TOOL_KEYWORDS)
+    return bool(identifier_tokens(str(tool.get("name", ""))) & _WRITE_TOOL_KEYWORDS)
 
 
 def check_jwt_cross_role_replay(result: TargetResult) -> None:

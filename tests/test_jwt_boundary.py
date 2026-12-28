@@ -229,3 +229,14 @@ def test_evidence_truncates_after_five_tools():
     check_jwt_cross_role_replay(r)
     assert len(r.findings) == 1
     assert "+3 more" in r.findings[0].evidence
+
+
+def test_list_registered_is_not_flagged_as_write_tool():
+    """Substring matching flagged `list_registered` via `register`."""
+    r = _result_with_token("http://example/mcp", {"sub": "u1", "scope": "read"})
+    r.tools = [
+        {"name": "langchain_tool.list_registered", "description": "List registered tools"},
+        {"name": "get_created_at", "description": "Read creation timestamp"},
+    ]
+    check_jwt_cross_role_replay(r)
+    assert not r.findings
