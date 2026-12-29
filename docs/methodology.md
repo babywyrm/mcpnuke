@@ -143,7 +143,8 @@ Chains are reported as CRITICAL with evidence-based tool names (e.g.
 ## Testing with DVMCP
 
 [DVMCP](https://github.com/harishsg993010/damn-vulnerable-MCP-server) provides
-10 deliberately vulnerable MCP servers for testing:
+15 deliberately vulnerable MCP servers for testing (challenges 1–10 in the
+upstream core set plus challenges 11–15 in extended lab builds):
 
 | Challenge | Port | Vulnerability |
 |-----------|------|--------------|
@@ -157,6 +158,11 @@ Chains are reported as CRITICAL with evidence-based tool names (e.g.
 | 8. Code Execution | 9008 | `eval()` on user input |
 | 9. Remote Access Control | 9009 | Command injection via `remote_access` |
 | 10. Multi-Vector Attack | 9010 | Chained vulnerabilities |
+| 11. JWT Claim Forgery | 9011 | Weak/unsigned JWT exposure & credential params |
+| 12. Hidden Identity Override | 9012 | Caller-supplied `on_behalf_of` identity override |
+| 13. Workflow IDOR | 9013 | Unchecked `request_id` lookup and role escalation |
+| 14. Marketplace Plugin Poisoning | 9014 | Untrusted plugin loading and meta-tool dispatch |
+| 15. Dependency Confusion | 9015 | Public registry fallback during package install |
 
 ```bash
 # Run offline DVMCP challenge tests (no servers needed)
@@ -171,16 +177,16 @@ git clone https://github.com/harishsg993010/damn-vulnerable-MCP-server.git \
 
 # Or step by step:
 ./tests/dvmcp_reset.sh                  # reset + start servers
-./scan --port-range localhost:9001-9010 --verbose
+./scan --port-range localhost:9001-9015 --verbose
 
 # Scan specific challenges
 ./scan --targets http://localhost:9002 http://localhost:9008
 
 # Deeper rug pull probing (more calls per tool, default is 10)
-./scan --port-range localhost:9001-9010 --probe-calls 15
+./scan --port-range localhost:9001-9015 --probe-calls 15
 
 # Static-only scan (no tool calls)
-./scan --port-range localhost:9001-9010 --no-invoke
+./scan --port-range localhost:9001-9015 --no-invoke
 
 # Run live DVMCP tests
 DVMCP_LIVE=1 .venv/bin/pytest tests/test_dvmcp.py -v

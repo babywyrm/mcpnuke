@@ -256,14 +256,14 @@ checks must honor `--no-invoke` and `--safe-mode`.
 
 | Target | Location | Auth | Tools | Use for |
 |--------|----------|------|-------|---------|
-| **DVMCP** | cluster :30901–30910 | none | 1–2 per challenge (10 challenges) | Quick check validation, injection/execution scenarios |
+| **DVMCP** | cluster :30901–30915 | none | 1–9 per challenge (15 challenges) | Quick check validation, injection/execution/IDOR/supply-chain scenarios |
 | **camazotz** | cluster :30080 (unpoliced), :30090 (policed) | OIDC (Zitadel) | 138 | Full T01/T02/T03 testing, ensemble AI, credential forwarding |
 | **zerotrust** | cluster internal (ClusterIP) | k8s SA | varies | Zero-trust lane probes |
 
 Scan commands:
 ```bash
 # DVMCP (all challenges, no auth needed)
-./scan --port-range <cluster-node>:30901-30910 --verbose
+./scan --port-range <cluster-node>:30901-30915 --verbose
 
 # Camazotz (needs OIDC token — use portal flow or --oidc-url)
 ./scan --targets http://<cluster-node>:30090/mcp \
@@ -271,5 +271,5 @@ Scan commands:
   --oidc-scope api --oidc-resource <mcp-url>
 
 # Full with AI analysis
-./scan --port-range <cluster-node>:30901-30910 --ollama-analysis http://<ollama-host>:11434 --ollama-model qwen2.5:14b
+./scan --port-range <cluster-node>:30901-30915 --ollama-analysis http://<ollama-host>:11434 --ollama-model qwen2.5:14b
 ```

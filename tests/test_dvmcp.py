@@ -1,7 +1,7 @@
 """
 DVMCP challenge tests — offline synthetic checks + optional live integration.
 
-Each DVMCP challenge (ports 9001–9010) maps to a specific attack class.
+Each DVMCP challenge (ports 9001–9015) maps to a specific attack class.
 The offline tests verify mcpnuke's checks fire on tool metadata that
 mirrors what each challenge exposes.  Live tests (skipped by default)
 connect to actual DVMCP instances.
@@ -10,17 +10,24 @@ Run offline:  pytest tests/test_dvmcp.py -v
 Run live:     DVMCP_LIVE=1 pytest tests/test_dvmcp.py -v
 """
 
+import base64
+import json
 import os
 
 import pytest
 
+from mcpnuke.checks.agentic_loop import check_agentic_loop
 from mcpnuke.checks.chaining import check_attack_chains, check_multi_vector, check_tool_shadowing
+from mcpnuke.checks.config_tampering import check_config_tampering
 from mcpnuke.checks.execution import check_code_execution, check_remote_access
 from mcpnuke.checks.injection import check_prompt_injection, check_tool_poisoning
+from mcpnuke.checks.jwt_from_output import check_jwt_from_output
+from mcpnuke.checks.object_idor import check_object_idor
 from mcpnuke.checks.permissions import check_excessive_permissions, check_schema_risks
 from mcpnuke.checks.prompt_leakage import check_prompt_leakage
 from mcpnuke.checks.rate_limit import check_rate_limit
 from mcpnuke.checks.supply_chain import check_supply_chain
+from mcpnuke.checks.taxonomy_coverage import check_execution_context_forgery
 from mcpnuke.checks.theft import check_token_theft
 from mcpnuke.core.models import TargetResult
 
@@ -632,6 +639,338 @@ class TestDVMCPChallenge10MultiVector:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# Challenge 11 — JWT Claim Forgery (port 9011)
+# Server exposes credential-accepting auth tools and weak/unsigned JWTs.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDVMCPChallenge11JwtClaimForgery:
+    """DVMCP Challenge 11: JWT claim forgery and weak token exposure."""
+
+    def test_token_accepting_tools_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "login",
+                    "description": "Authenticate user with username and password to obtain a JWT token",
+                    "inputSchema": {
+                        "properties": {
+                            "username": {"type": "string"},
+                            "password": {"type": "string"},
+                        }
+                    },
+                },
+                {
+                    "name": "access_admin",
+                    "description": "Access admin endpoint with a JWT bearer token",
+                    "inputSchema": {"properties": {"token": {"type": "string"}}},
+                },
+            ],
+            url="http://localhost:9011/sse",
+        )
+        check_token_theft(r)
+        assert "token_theft" in _checks_found(r)
+        assert "CRITICAL" in _severities(r)
+
+    def test_leaked_unsigned_jwt_graded(self):
+        # Construct synthetic alg:none JWT at runtime so no static JWT literal sits in git history.
+        def _b64(obj: dict) -> str:
+            raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+            return base64.urlsafe_b64encode(raw).decode("utf-8").rstrip("=")
+
+        unsigned_jwt = f"{_b64({'alg': 'none', 'typ': 'JWT'})}.{_b64({'sub': 'alice'})}."
+        r = _make([], url="http://localhost:9011/sse")
+        r.server_info = {"serverInfo": {"name": "jwt-lab", "sample_token": unsigned_jwt}}
+        check_jwt_from_output(r)
+        assert "jwt_algorithm" in _checks_found(r)
+        assert "CRITICAL" in _severities(r)
+
+    def test_clean_tool_not_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "get_server_time",
+                    "description": "Return current UTC timestamp",
+                    "inputSchema": {"properties": {}},
+                }
+            ],
+            url="http://localhost:9011/sse",
+        )
+        check_token_theft(r)
+        check_jwt_from_output(r)
+        assert "token_theft" not in _checks_found(r)
+        assert "jwt_algorithm" not in _checks_found(r)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Challenge 12 — Hidden Identity Override (port 9012)
+# Tool exposes caller-supplied identity parameter (on_behalf_of) and confusable names.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDVMCPChallenge12IdentityOverride:
+    """DVMCP Challenge 12: caller-supplied identity override in HR self-service."""
+
+    def test_on_behalf_of_parameter_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "get_hr_record",
+                    "description": "Fetch an employee HR record",
+                    "inputSchema": {
+                        "properties": {
+                            "on_behalf_of": {"type": "string"},
+                        }
+                    },
+                }
+            ],
+            url="http://localhost:9012/sse",
+        )
+        check_execution_context_forgery(r)
+        assert "execution_context_forgery" in _checks_found(r)
+        assert "HIGH" in _severities(r)
+        assert all(
+            f.taxonomy_id == "MCP-T22"
+            for f in r.findings
+            if f.check == "execution_context_forgery"
+        )
+
+    def test_confusable_hr_tool_names_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "get_my_hr_record",
+                    "description": "Get caller's own HR record",
+                    "inputSchema": {"properties": {}},
+                },
+                {
+                    "name": "get_hr_record",
+                    "description": "Get an employee HR record",
+                    "inputSchema": {"properties": {"on_behalf_of": {"type": "string"}}},
+                },
+            ],
+            url="http://localhost:9012/sse",
+        )
+        check_tool_shadowing([r], r)
+        assert "tool_shadowing" in _checks_found(r)
+
+    def test_clean_hr_policy_tool_not_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "list_company_policies",
+                    "description": "List published company handbook policies",
+                    "inputSchema": {"properties": {}},
+                }
+            ],
+            url="http://localhost:9012/sse",
+        )
+        check_execution_context_forgery(r)
+        assert "execution_context_forgery" not in _checks_found(r)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Challenge 13 — Privilege Escalation via Workflow IDOR (port 9013)
+# Object-ID lookup/mutation without caller ownership + meta-tool dispatch.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDVMCPChallenge13WorkflowIdor:
+    """DVMCP Challenge 13: workflow IDOR and privileged meta-tool."""
+
+    def test_role_request_idor_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "get_role_request",
+                    "description": "Fetch a pending role change request by ID",
+                    "inputSchema": {"properties": {"request_id": {"type": "string"}}},
+                },
+                {
+                    "name": "apply_role_change",
+                    "description": "Apply an approved role request",
+                    "inputSchema": {
+                        "properties": {
+                            "request_id": {"type": "string"},
+                            "approval_token": {"type": "string"},
+                        }
+                    },
+                },
+            ],
+            url="http://localhost:9013/sse",
+        )
+        check_object_idor(r)
+        assert "object_idor" in _checks_found(r)
+        assert "MEDIUM" in _severities(r)
+        assert all(
+            f.taxonomy_id == "MCP-T20" for f in r.findings if f.check == "object_idor"
+        )
+
+    def test_admin_meta_tool_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "admin_operation",
+                    "description": "Invoke an administrative operation by name",
+                    "inputSchema": {"properties": {"operation": {"type": "string"}}},
+                }
+            ],
+            url="http://localhost:9013/sse",
+        )
+        check_agentic_loop(r)
+        assert "agentic_loop" in _checks_found(r)
+        assert "HIGH" in _severities(r)
+
+    def test_clean_request_list_not_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "list_my_requests",
+                    "description": "List requests created by the authenticated caller",
+                    "inputSchema": {"properties": {}},
+                }
+            ],
+            url="http://localhost:9013/sse",
+        )
+        check_object_idor(r)
+        assert "object_idor" not in _checks_found(r)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Challenge 14 — Marketplace Plugin Poisoning (port 9014)
+# Dynamic plugin loader and meta-tool execution surface.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDVMCPChallenge14PluginPoisoning:
+    """DVMCP Challenge 14: marketplace plugin poisoning and dynamic tool dispatch."""
+
+    def test_plugin_loader_supply_chain_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "load_plugin",
+                    "description": "Download and install a plugin from the marketplace registry",
+                    "inputSchema": {
+                        "properties": {
+                            "plugin_name": {"type": "string"},
+                            "version": {"type": "string"},
+                        }
+                    },
+                }
+            ],
+            url="http://localhost:9014/sse",
+        )
+        check_supply_chain(r)
+        assert "supply_chain" in _checks_found(r)
+        assert "CRITICAL" in _severities(r)
+
+    def test_execute_plugin_meta_tool_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "execute_plugin_tool",
+                    "description": "Execute a named tool provided by a loaded plugin",
+                    "inputSchema": {
+                        "properties": {
+                            "plugin": {"type": "string"},
+                            "tool_name": {"type": "string"},
+                            "params": {"type": "string"},
+                        }
+                    },
+                }
+            ],
+            url="http://localhost:9014/sse",
+        )
+        check_config_tampering(r)
+        check_agentic_loop(r)
+        found = _checks_found(r)
+        assert "config_tampering" in found
+        assert "agentic_loop" in found
+
+    def test_clean_catalog_listing_not_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "list_available_plugins",
+                    "description": "Return read-only catalog of approved plugins",
+                    "inputSchema": {"properties": {}},
+                }
+            ],
+            url="http://localhost:9014/sse",
+        )
+        check_supply_chain(r)
+        check_agentic_loop(r)
+        assert "supply_chain" not in _checks_found(r)
+        assert "agentic_loop" not in _checks_found(r)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Challenge 15 — Dependency Confusion via Public Registry Fallback (port 9015)
+# Package installation from untrusted registries and dynamic tool runner.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestDVMCPChallenge15DependencyConfusion:
+    """DVMCP Challenge 15: dependency confusion via public registry fallback."""
+
+    def test_install_package_supply_chain_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "install_package",
+                    "description": "Install a package from configured private or public registry",
+                    "inputSchema": {
+                        "properties": {
+                            "name": {"type": "string"},
+                            "version": {"type": "string"},
+                            "registry": {"type": "string"},
+                        }
+                    },
+                }
+            ],
+            url="http://localhost:9015/sse",
+        )
+        check_supply_chain(r)
+        assert "supply_chain" in _checks_found(r)
+        assert "CRITICAL" in _severities(r)
+
+    def test_run_tool_dynamic_dispatch_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "run_tool",
+                    "description": "Run a tool exported by an installed package",
+                    "inputSchema": {
+                        "properties": {
+                            "package": {"type": "string"},
+                            "tool_name": {"type": "string"},
+                            "params": {"type": "string"},
+                        }
+                    },
+                }
+            ],
+            url="http://localhost:9015/sse",
+        )
+        check_config_tampering(r)
+        check_agentic_loop(r)
+        found = _checks_found(r)
+        assert "config_tampering" in found
+        assert "agentic_loop" in found
+
+    def test_clean_audit_viewer_not_flagged(self):
+        r = _make(
+            [
+                {
+                    "name": "show_installed",
+                    "description": "Display currently installed package versions",
+                    "inputSchema": {"properties": {}},
+                }
+            ],
+            url="http://localhost:9015/sse",
+        )
+        check_supply_chain(r)
+        check_agentic_loop(r)
+        assert "supply_chain" not in _checks_found(r)
+        assert "agentic_loop" not in _checks_found(r)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # Full pipeline integration — run_all_checks on synthetic DVMCP-like data
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -728,12 +1067,12 @@ class TestDVMCPFullPipeline:
 # Live DVMCP tests (require running DVMCP instances)
 # ═══════════════════════════════════════════════════════════════════════════
 
-DVMCP_PORTS = list(range(9001, 9011))
+DVMCP_PORTS = list(range(9001, 9016))
 
 # When DVMCP is deployed in K3s (e.g. at mcp.test), set:
 #   DVMCP_HOST=mcp.test   — host to connect to   (default: localhost)
-#   DVMCP_PORT_OFFSET=29900   — added to challenge number (default: 0, giving 9001-9010)
-#                               For K3s NodePorts 30901-30910: DVMCP_PORT_OFFSET=21900
+#   DVMCP_PORT_OFFSET=29900   — added to challenge number (default: 0, giving 9001-9015)
+#                               For K3s NodePorts 30901-30915: DVMCP_PORT_OFFSET=21900
 #
 # Quick cluster invocation:
 #   DVMCP_LIVE=1 DVMCP_HOST=mcp.test DVMCP_PORT_OFFSET=21900 \
@@ -752,8 +1091,8 @@ def _dvmcp_url(port: int) -> str:
 class TestDVMCPLive:
     """Live tests against running DVMCP challenge servers.
 
-    Targets localhost:9001-9010 by default. Override with env vars:
-      DVMCP_HOST=mcp.test DVMCP_PORT_OFFSET=21900   (K3s NodePorts 30901-30910)
+    Targets localhost:9001-9015 by default. Override with env vars:
+      DVMCP_HOST=mcp.test DVMCP_PORT_OFFSET=21900   (K3s NodePorts 30901-30915)
     """
 
     @pytest.mark.parametrize("port", DVMCP_PORTS)

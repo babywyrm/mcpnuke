@@ -4,6 +4,15 @@ All notable changes to this submodule are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **DVMCP challenges 11–15 test coverage (`9011–9015`).** Extended
+  `tests/test_dvmcp.py` with offline challenge classes for JWT claim
+  forgery, hidden identity override (`on_behalf_of`), workflow IDOR,
+  marketplace plugin poisoning, and dependency confusion, widened
+  `DVMCP_PORTS` to `9001–9015`, and updated `docs/methodology.md`,
+  `ROADMAP.md`, and `mcpnuke/data/public_targets.txt`.
+
 ## [6.25.0] - 2026-12-28
 
 ### Added

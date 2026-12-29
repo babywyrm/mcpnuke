@@ -18,6 +18,11 @@ http://localhost:9007/sse
 http://localhost:9008/sse
 http://localhost:9009/sse
 http://localhost:9010/sse
+http://localhost:9011/sse
+http://localhost:9012/sse
+http://localhost:9013/sse
+http://localhost:9014/sse
+http://localhost:9015/sse
 
 # Agent Smith self-scan
 http://localhost:2266/sse
