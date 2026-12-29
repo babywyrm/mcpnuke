@@ -173,6 +173,36 @@ def _add_auth_arguments(group: ArgumentGroup) -> None:
         "--client-secret wins when both are set.",
     )
     group.add_argument(
+        "--second-client-id",
+        metavar="ID",
+        default=os.environ.get("MCP_SECOND_CLIENT_ID") or None,
+        help="Second OAuth2 client ID for two-principal OIDC client_credentials "
+        "token acquisition. Or set MCP_SECOND_CLIENT_ID env var.",
+    )
+    group.add_argument(
+        "--second-client-secret",
+        metavar="SECRET",
+        default=os.environ.get("MCP_SECOND_CLIENT_SECRET") or None,
+        help="Second OAuth2 client secret for two-principal OIDC client_credentials "
+        "grant. Or set MCP_SECOND_CLIENT_SECRET env var. "
+        "Prefer --second-client-secret-file to avoid ps(1) exposure.",
+    )
+    group.add_argument(
+        "--second-client-secret-file",
+        metavar="FILE",
+        default=None,
+        help="Read the second OAuth2 client secret from FILE (avoids ps aux exposure). "
+        "--second-client-secret wins when both are set.",
+    )
+    group.add_argument(
+        "--second-oidc-scope",
+        metavar="SCOPE",
+        default=os.environ.get("MCP_SECOND_OIDC_SCOPE") or None,
+        help="Optional OAuth2 scope for the second principal's client_credentials "
+        "request (falls back to --oidc-scope when unset). "
+        "Or set MCP_SECOND_OIDC_SCOPE env var.",
+    )
+    group.add_argument(
         "--token-introspect-url",
         metavar="URL",
         default=os.environ.get("MCP_INTROSPECT_URL") or None,

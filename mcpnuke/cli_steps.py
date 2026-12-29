@@ -17,6 +17,7 @@ from mcpnuke.core.auth import (
     fetch_token_introspection,
     load_auth_secret_files,
     resolve_auth_token,
+    resolve_second_auth_token,
     summarize_introspection,
     summarize_jwks,
     summarize_jwt_claims,
@@ -366,6 +367,19 @@ def _resolve_auth(
                     f"  [dim]  Use: --oidc-url {escape(info.issuer or '...')} "
                     f"--client-id ID --client-secret SECRET[/dim]"
                 )
+
+    if (
+        not getattr(args, "second_auth_token", None)
+        and getattr(args, "second_client_id", None)
+        and getattr(args, "second_client_secret", None)
+    ):
+        try:
+            args.second_auth_token = resolve_second_auth_token(args)
+            console.print("  [green]✓[/green] Second token acquired via OIDC client_credentials")
+        except RuntimeError as e:
+            console.print(f"  [red]✗[/red] Second OIDC token fetch failed: {escape(str(e))}")
+            sys.exit(EXIT_ERROR)
+
     auth_context_summary: dict[str, Any] = {}
     if auth_token:
         auth_context_summary["_raw_token"] = auth_token
@@ -633,7 +647,13 @@ def _print_scan_panel(
         else:
             panel_lines.append("Auth: Bearer token")
     if getattr(args, "second_auth_token", None):
-        panel_lines.append("Second auth: Bearer token (two-principal probing)")
+        second_cid = getattr(args, "second_client_id", None)
+        if second_cid:
+            panel_lines.append(
+                f"Second auth: OIDC client_credentials (client={escape(second_cid)})"
+            )
+        else:
+            panel_lines.append("Second auth: Bearer token (two-principal probing)")
     if args.oidc_scope:
         panel_lines.append(f"OIDC scope: {args.oidc_scope}")
     if args.dpop_proof:

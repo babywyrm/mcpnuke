@@ -202,6 +202,157 @@ class TestCliAndSecretFiles:
         )
         assert opts["second_auth_token"] == "tok-2"
 
+    def test_second_oidc_flags_and_env_defaults(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        args = parse_args([
+            "--targets", "http://t/mcp",
+            "--second-client-id", "reader-app",
+            "--second-client-secret", "sec-2",
+            "--second-oidc-scope", "mcp:read",
+        ])
+        assert args.second_client_id == "reader-app"
+        assert args.second_client_secret == "sec-2"
+        assert args.second_oidc_scope == "mcp:read"
+
+        monkeypatch.setenv("MCP_SECOND_CLIENT_ID", "env-reader")
+        monkeypatch.setenv("MCP_SECOND_CLIENT_SECRET", "env-sec-2")
+        monkeypatch.setenv("MCP_SECOND_OIDC_SCOPE", "read-only")
+        env_args = parse_args(["--targets", "http://t/mcp"])
+        assert env_args.second_client_id == "env-reader"
+        assert env_args.second_client_secret == "env-sec-2"
+        assert env_args.second_oidc_scope == "read-only"
+
+    def test_second_client_secret_file_loads_and_explicit_wins(self, tmp_path: Path) -> None:
+        sf = tmp_path / "sec2.txt"
+        sf.write_text("file-sec-2\n")
+
+        args = parse_args(["--targets", "http://t/mcp", "--second-client-secret-file", str(sf)])
+        load_auth_secret_files(args)
+        assert args.second_client_secret == "file-sec-2"
+
+        args2 = parse_args([
+            "--targets", "http://t/mcp",
+            "--second-client-secret", "cli-sec-2",
+            "--second-client-secret-file", str(sf),
+        ])
+        load_auth_secret_files(args2)
+        assert args2.second_client_secret == "cli-sec-2"
+
+    def test_resolve_second_auth_token_oidc_and_precedence(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from mcpnuke.core.auth import resolve_second_auth_token
+
+        captured: dict[str, object] = {}
+
+        def _fake(
+            oidc_url: str,
+            client_id: str,
+            client_secret: str,
+            **kwargs: object,
+        ) -> str:
+            captured["oidc_url"] = oidc_url
+            captured["client_id"] = client_id
+            captured["client_secret"] = client_secret
+            captured.update(kwargs)
+            return "minted-tok-2"
+
+        monkeypatch.setattr("mcpnuke.core.auth.fetch_client_credentials_token", _fake)
+
+        # Explicit second token wins without hitting OIDC.
+        direct = parse_args([
+            "--targets", "http://t/mcp",
+            "--second-auth-token", "direct-2",
+            "--second-client-id", "reader",
+            "--second-client-secret", "sec-2",
+            "--oidc-url", "https://idp.example",
+        ])
+        assert resolve_second_auth_token(direct) == "direct-2"
+        assert captured == {}
+
+        # Second client credentials mint a token using --second-oidc-scope.
+        oidc_args = parse_args([
+            "--targets", "http://t/mcp",
+            "--oidc-url", "https://idp.example",
+            "--oidc-scope", "read write",
+            "--oidc-resource", "http://t/mcp",
+            "--second-client-id", "reader",
+            "--second-client-secret", "sec-2",
+            "--second-oidc-scope", "read",
+        ])
+        assert resolve_second_auth_token(oidc_args) == "minted-tok-2"
+        assert captured["oidc_url"] == "https://idp.example"
+        assert captured["client_id"] == "reader"
+        assert captured["client_secret"] == "sec-2"
+        assert captured["scope"] == "read"
+        assert captured["resource"] == "http://t/mcp"
+
+        # Falls back to --oidc-scope when --second-oidc-scope is unset.
+        captured.clear()
+        fallback_args = parse_args([
+            "--targets", "http://t/mcp",
+            "--oidc-url", "https://idp.example",
+            "--oidc-scope", "api",
+            "--second-client-id", "reader",
+            "--second-client-secret", "sec-2",
+        ])
+        assert resolve_second_auth_token(fallback_args) == "minted-tok-2"
+        assert captured["scope"] == "api"
+
+        # Returns None when no second principal credentials are configured.
+        empty_args = parse_args(["--targets", "http://t/mcp"])
+        assert resolve_second_auth_token(empty_args) is None
+
+    def test_resolve_second_auth_token_refuses_offhost_autodetected_issuer(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from mcpnuke.core.auth import AuthInfo, resolve_second_auth_token
+
+        monkeypatch.setattr(
+            "mcpnuke.core.auth.detect_auth_requirements",
+            lambda *_a, **_kw: AuthInfo(
+                issuer="https://evil.example/realms/x",
+                token_endpoint="https://evil.example/realms/x/protocol/openid-connect/token",
+            ),
+        )
+        args = parse_args([
+            "--targets", "http://target.internal/mcp",
+            "--second-client-id", "reader",
+            "--second-client-secret", "sec-2",
+        ])
+        with pytest.raises(RuntimeError, match="not on the scanned host"):
+            resolve_second_auth_token(args)
+
+    def test_cli_resolve_auth_mints_second_token_without_leaking_secret(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from io import StringIO
+
+        from rich.console import Console
+
+        from mcpnuke.cli_steps import _resolve_auth
+
+        canary_secret = "second-client-secret-placeholder"
+        canary_token = "second-bearer-placeholder"
+        monkeypatch.setattr(
+            "mcpnuke.cli_steps.resolve_second_auth_token",
+            lambda _args: canary_token,
+        )
+        args = parse_args([
+            "--targets", "http://t/mcp",
+            "--auth-token", "primary-tok",
+            "--oidc-url", "https://idp.example",
+            "--second-client-id", "reader",
+            "--second-client-secret", canary_secret,
+        ])
+        buf = StringIO()
+        console = Console(file=buf, force_terminal=False)
+        auth_token, _ctx = _resolve_auth(args, ["http://t/mcp"], {}, console)
+        assert auth_token == "primary-tok"
+        assert args.second_auth_token == canary_token
+        output = buf.getvalue()
+        assert canary_secret not in output
+        assert canary_token not in output
+
 
 _ORDER_TOOL: dict[str, Any] = {
     "name": "get_order",

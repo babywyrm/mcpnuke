@@ -32,6 +32,10 @@ Generated from the parser, so it cannot fall behind the code.
 | `--client-id ID` | OAuth2 client ID for client_credentials grant. Or set MCP_CLIENT_ID env var. |
 | `--client-secret SECRET` | OAuth2 client secret for client_credentials grant. Or set MCP_CLIENT_SECRET env var. Prefer --client-secret-file to avoid ps(1) exposure. |
 | `--client-secret-file FILE` | Read the OAuth2 client secret from FILE (avoids ps aux exposure). --client-secret wins when both are set. |
+| `--second-client-id ID` | Second OAuth2 client ID for two-principal OIDC client_credentials token acquisition. Or set MCP_SECOND_CLIENT_ID env var. |
+| `--second-client-secret SECRET` | Second OAuth2 client secret for two-principal OIDC client_credentials grant. Or set MCP_SECOND_CLIENT_SECRET env var. Prefer --second-client-secret-file to avoid ps(1) exposure. |
+| `--second-client-secret-file FILE` | Read the second OAuth2 client secret from FILE (avoids ps aux exposure). --second-client-secret wins when both are set. |
+| `--second-oidc-scope SCOPE` | Optional OAuth2 scope for the second principal's client_credentials request (falls back to --oidc-scope when unset). Or set MCP_SECOND_OIDC_SCOPE env var. |
 | `--token-introspect-url URL` | Optional OAuth2 token introspection endpoint URL. |
 | `--token-introspect-client-id ID` | Optional client ID for token introspection requests. |
 | `--token-introspect-client-secret SECRET` | Optional client secret for token introspection requests. |
@@ -202,6 +206,9 @@ Each variable supplies the default for one flag; passing the flag wins. Only nam
 | `MCP_OIDC_SCOPE` | `--oidc-scope` |
 | `MCP_OIDC_URL` | `--oidc-url` |
 | `MCP_SECOND_AUTH_TOKEN` | `--second-auth-token` |
+| `MCP_SECOND_CLIENT_ID` | `--second-client-id` |
+| `MCP_SECOND_CLIENT_SECRET` | `--second-client-secret` |
+| `MCP_SECOND_OIDC_SCOPE` | `--second-oidc-scope` |
 | `NO_COLOR` | `--no-color` |
 
 ## Subcommand: `mcpnuke diff`

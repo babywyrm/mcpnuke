@@ -484,6 +484,9 @@ def load_auth_secret_files(args: argparse.Namespace) -> None:
     secret_file = getattr(args, "client_secret_file", None)
     if not getattr(args, "client_secret", None) and secret_file:
         args.client_secret = read_secret_file(secret_file)
+    second_secret_file = getattr(args, "second_client_secret_file", None)
+    if not getattr(args, "second_client_secret", None) and second_secret_file:
+        args.second_client_secret = read_secret_file(second_secret_file)
 
 
 def _require_host(url: str, pin_host: str | None) -> None:
@@ -497,22 +500,17 @@ def _require_host(url: str, pin_host: str | None) -> None:
         )
 
 
-def resolve_auth_token(args: argparse.Namespace) -> str | None:
-    """Resolve the auth token from CLI args (direct token or OIDC client credentials)."""
-    token = getattr(args, "auth_token", None)
-    if isinstance(token, str) and token:
-        return token
-
-    client_id = getattr(args, "client_id", None)
-    client_secret = getattr(args, "client_secret", None)
-
-    if not client_id or not client_secret:
-        return None
-
+def _resolve_oidc_client_credentials(
+    args: argparse.Namespace,
+    *,
+    client_id: str,
+    client_secret: str,
+    scope: str | None,
+) -> str:
+    """Acquire an access token via OIDC client_credentials with host-pin guard."""
     oidc_url = getattr(args, "oidc_url", None)
     pin_host: str | None = None
     verify_tls = bool(getattr(args, "tls_verify", False))
-    scope = getattr(args, "oidc_scope", None)
     resource = getattr(args, "oidc_resource", None)
     extra_headers = parse_header_kv_pairs(getattr(args, "header", None))
     if not oidc_url:
@@ -550,4 +548,44 @@ def resolve_auth_token(args: argparse.Namespace) -> str | None:
         verify_tls=verify_tls,
         extra_headers=extra_headers,
         pin_host=pin_host,
+    )
+
+
+def resolve_auth_token(args: argparse.Namespace) -> str | None:
+    """Resolve the auth token from CLI args (direct token or OIDC client credentials)."""
+    token = getattr(args, "auth_token", None)
+    if isinstance(token, str) and token:
+        return token
+
+    client_id = getattr(args, "client_id", None)
+    client_secret = getattr(args, "client_secret", None)
+
+    if not client_id or not client_secret:
+        return None
+
+    return _resolve_oidc_client_credentials(
+        args,
+        client_id=client_id,
+        client_secret=client_secret,
+        scope=getattr(args, "oidc_scope", None),
+    )
+
+
+def resolve_second_auth_token(args: argparse.Namespace) -> str | None:
+    """Resolve the second-principal bearer token (direct token or OIDC client credentials)."""
+    token = getattr(args, "second_auth_token", None)
+    if isinstance(token, str) and token:
+        return token
+
+    client_id = getattr(args, "second_client_id", None)
+    client_secret = getattr(args, "second_client_secret", None)
+    if not client_id or not client_secret:
+        return None
+
+    scope = getattr(args, "second_oidc_scope", None) or getattr(args, "oidc_scope", None)
+    return _resolve_oidc_client_credentials(
+        args,
+        client_id=client_id,
+        client_secret=client_secret,
+        scope=scope,
     )

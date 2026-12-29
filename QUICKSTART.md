@@ -185,7 +185,10 @@ mcpnuke --targets https://mcp.example.com/mcp \
 Replays object-ID reads (MCP-T20) and tenant-scoped reads (MCP-T11) as
 the second principal with an isolated `Mcp-Session-Id`, and checks
 cross-role `tools/list` / `tools/call` enforcement (MCP-T04). Keep
-`--safe-mode` to skip live write-class invocations.
+`--safe-mode` to skip live write-class invocations. Or mint both tokens
+via OIDC `client_credentials` using `--oidc-url` with `--client-id` /
+`--client-secret-file` and `--second-client-id` /
+`--second-client-secret-file` (and optional `--second-oidc-scope`).
 
 ### "I just want the right defaults for a known host"
 

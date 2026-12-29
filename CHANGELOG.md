@@ -6,6 +6,11 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **Two-principal OIDC client credentials (`--second-client-id`, `--second-client-secret`, `--second-client-secret-file`, `--second-oidc-scope`).**
+  Acquires the second bearer token automatically via OIDC
+  `client_credentials` (reusing `--oidc-url`, `--oidc-resource`, and the
+  off-host issuer pin guard) so operators can run `two_principal_auth`
+  against OIDC-protected MCP servers without pre-minting a second token.
 - **DVMCP challenges 11–15 test coverage (`9011–9015`).** Extended
   `tests/test_dvmcp.py` with offline challenge classes for JWT claim
   forgery, hidden identity override (`on_behalf_of`), workflow IDOR,
