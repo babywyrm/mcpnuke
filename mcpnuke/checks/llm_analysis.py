@@ -591,7 +591,12 @@ def replay_cross_server(
         return
     if opts.get("no_invoke") or len(results) < 2:
         return
-    if backend is None and not (opts.get("claude") or opts.get("ollama_analysis")):
+    if backend is None and not (
+        opts.get("claude")
+        or opts.get("ollama_analysis")
+        or opts.get("openai_url")
+        or opts.get("opencode")
+    ):
         return
     log: Callable[[str], None] = console.print if console else (lambda _msg: None)
     if backend is None and opts.get("ollama_analysis"):
@@ -599,11 +604,35 @@ def replay_cross_server(
 
         model = str(opts.get("ollama_model") or "qwen2.5:14b")
         backend = OllamaBackend(host=str(opts["ollama_analysis"]), model=model)
+    elif backend is None and opts.get("openai_url"):
+        from mcpnuke.core.llm_openai import OpenAICompatBackend
+
+        model = str(opts.get("openai_model") or "")
+        backend = OpenAICompatBackend(
+            base_url=str(opts["openai_url"]),
+            model=model,
+            api_key=opts.get("openai_api_key"),
+        )
+    elif backend is None and opts.get("opencode"):
+        from mcpnuke.core.llm_opencode import DEFAULT_OPENCODE_BIN, OpenCodeBackend
+
+        opencode_model = opts.get("opencode_model")
+        model = str(opencode_model or "default")
+        backend = OpenCodeBackend(
+            binary=str(opts.get("opencode_bin") or DEFAULT_OPENCODE_BIN),
+            model=opencode_model,
+        )
     elif backend is None:
         backend = _default_backend()
         model = str(opts.get("claude_model") or DEFAULT_CLAUDE_MODEL)
     else:
-        model = str(opts.get("claude_model") or opts.get("ollama_model") or DEFAULT_CLAUDE_MODEL)
+        model = str(
+            opts.get("claude_model")
+            or opts.get("ollama_model")
+            or opts.get("openai_model")
+            or opts.get("opencode_model")
+            or DEFAULT_CLAUDE_MODEL
+        )
 
     from mcpnuke.core.session import detect_transport
     from mcpnuke.core.trust import trust_sets_from_opts, trusted_with

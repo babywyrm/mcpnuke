@@ -161,9 +161,11 @@ finding, or run `./walkthrough/demo.sh` for the fully automated version.
 # Fast scan (~2min vs ~30min) — static checks read the full catalog; probes sample the top 5
 ./scan --targets http://localhost:9090 --fast --verbose
 
-# AI-powered analysis (Claude, AWS Bedrock, or local Ollama)
+# AI-powered analysis (Claude, AWS Bedrock, Ollama, OpenAI-compat, or OpenCode CLI)
 ./scan --targets http://localhost:9002/sse --claude --verbose
 ./scan --targets http://localhost:9002/sse --ollama-analysis http://<ollama-host>:11434
+./scan --targets http://localhost:9002/sse --openai-url https://openrouter.ai/api/v1 --openai-model openai/gpt-5 --openai-api-key-file ~/.secrets/openrouter.key
+./scan --targets http://localhost:9002/sse --opencode --opencode-model openrouter/openai/gpt-5
 
 # Run tests
 uv run pytest tests/ -v
@@ -214,7 +216,7 @@ The scanner runs checks in a deliberate order:
 | **Deep Probes** | Active tool invocation with safe payloads. Analyze responses for threats. |
 | **Transport** | CORS, unauthenticated SSE, cross-origin POST. |
 | **Aggregate** | Cross-reference all prior findings to detect compound threats. |
-| **AI** (optional) | Claude or Ollama reads definitions, tool output, and findings, and can replay proposed chains. Requires `--claude` or `--ollama-analysis`. |
+| **AI** (optional) | Claude, Ollama, any OpenAI-compatible `/chat/completions` endpoint, or sandboxed OpenCode CLI reads definitions, tool output, and findings, and can replay proposed chains. Requires `--claude`, `--ollama-analysis`, `--openai-url`, or `--opencode`. |
 
 Which checks run in each phase, and under what conditions, is in
 **[docs/checks.md](docs/checks.md)**.
@@ -267,8 +269,8 @@ so it cannot drift.
 
 - Scan modes (`--fast`, `--safe-mode`, `--no-invoke`) and how `--fast` picks
   which tools to sample: **[docs/scan-modes.md](docs/scan-modes.md)**
-- `--claude`, `--bedrock` and `--ollama-analysis`, and what the AI layer adds
-  over the deterministic checks: **[docs/ai-analysis.md](docs/ai-analysis.md)**
+- `--claude`, `--bedrock`, `--ollama-analysis`, `--openai-url`, and `--opencode`,
+  and what the AI layer adds over the deterministic checks: **[docs/ai-analysis.md](docs/ai-analysis.md)**
 
 ---
 

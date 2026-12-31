@@ -42,7 +42,7 @@ catalog; it only samples invoke probes.
 | Quick triage | `--fast` |
 | Prod, mixed tools | `--safe-mode` |
 | Full probes | (default) |
-| AI on top | `--claude` or `--ollama-analysis URL` |
+| AI on top | `--claude`, `--ollama-analysis URL`, `--openai-url URL --openai-model MODEL`, or `--opencode` |
 
 AI phases, including chain replay, are in
 [`docs/ai-analysis.md`](docs/ai-analysis.md).

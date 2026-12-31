@@ -92,6 +92,49 @@ def _run_ai_analysis(
                 console=console,
                 llm_backend=OllamaBackend(host=ollama_host, model=ollama_model),
             )
+    elif openai_url := opts.get("openai_url"):
+        from mcpnuke.checks.llm_analysis import run_llm_analysis
+        from mcpnuke.core.llm_openai import OpenAICompatBackend
+
+        openai_model = opts.get("openai_model") or ""
+        _log(
+            f"  [cyan]AI backend: OpenAI-compat ({escape(openai_url)}, "
+            f"model={escape(openai_model)})[/cyan]"
+        )
+        run_llm_analysis(
+            session,
+            result,
+            probe_opts=opts,
+            model=openai_model,
+            console=console,
+            llm_backend=OpenAICompatBackend(
+                base_url=openai_url,
+                model=openai_model,
+                api_key=opts.get("openai_api_key"),
+            ),
+        )
+    elif opts.get("opencode"):
+        from mcpnuke.checks.llm_analysis import run_llm_analysis
+        from mcpnuke.core.llm_opencode import DEFAULT_OPENCODE_BIN, OpenCodeBackend
+
+        opencode_bin = opts.get("opencode_bin") or DEFAULT_OPENCODE_BIN
+        opencode_model = opts.get("opencode_model")
+        label = opencode_model or "default"
+        _log(
+            f"  [cyan]AI backend: OpenCode CLI ({escape(opencode_bin)}, "
+            f"model={escape(label)}, sandbox=deny-all)[/cyan]"
+        )
+        run_llm_analysis(
+            session,
+            result,
+            probe_opts=opts,
+            model=label,
+            console=console,
+            llm_backend=OpenCodeBackend(
+                binary=opencode_bin,
+                model=opencode_model,
+            ),
+        )
 
 
 def scan_stdio_target(

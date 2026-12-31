@@ -1,8 +1,10 @@
-# AI-Powered Analysis (Claude)
+# AI-Powered Analysis
 
-Add `--claude` to any scan to layer LLM reasoning on top of deterministic checks.
-Requires the `anthropic` package and `ANTHROPIC_API_KEY` env var.
-By default, mcpnuke uses direct Claude API calls; Bedrock is opt-in via `--bedrock`.
+Add `--claude`, `--ollama-analysis`, `--openai-url`, or `--opencode` to any
+scan to layer LLM reasoning on top of deterministic checks. Direct Claude
+calls require the `anthropic` package and `ANTHROPIC_API_KEY` env var;
+Bedrock is opt-in via `--bedrock`. OpenAI-compatible HTTP endpoints and the
+sandboxed OpenCode CLI require no extra Python dependencies.
 
 **Setup:**
 ```bash
@@ -119,8 +121,9 @@ target in no set is not chained. With no `--trust-set`, the run is one set.
   a sink that queues its outbound request is not raced. `propose_chains` steers
   toward fetch/send-now sinks (or register **plus** a follow-up that fires the
   webhook) so register-only chains are not the end of the path.
-- Any backend implementing `judge_chain_run` (Claude **or** Ollama) can
-  upgrade transformed data movement to HIGH. It is not gated on `--claude`.
+- Any backend implementing `judge_chain_run` (Claude, Ollama, OpenAI-compatible
+  HTTP, or OpenCode CLI) can upgrade transformed data movement to HIGH. It is
+  not gated on `--claude`.
 - `--chain-replay-retries N` (default 1) revises a halted chain from its
   transcript and retries. The transcript includes the halt reason, and
   `--verbose` prints the failing tool, the arguments sent, and a short
@@ -139,6 +142,60 @@ When other servers are in scope, each step must include `target` (`""`
 for the current server, or the peer URL). If every step still leaves
 `target` empty, proposal asks once more for a step that names a peer.
 Phase 1 does not use that schema.
+
+**OpenAI-compatible HTTP endpoints (`--openai-url`):** drop-in for any server
+speaking `POST /chat/completions` — OpenCode Zen (`https://opencode.ai/zen/v1`),
+OpenRouter (`https://openrouter.ai/api/v1`), LiteLLM, OpenAI, Gemini's OpenAI
+endpoint, DeepSeek, Groq, or a local vLLM/MLX proxy. Requires `--openai-model`
+(or `MCP_OPENAI_MODEL`). Requests are strictly tool-less (`tools` and
+`functions` are never sent), verify TLS certificates by default, omit
+`Authorization` for keyless local proxies, and scrub the API key from all logs
+and errors. Prefer `--openai-api-key-file` (or `MCP_OPENAI_API_KEY`) over
+passing keys on the command line:
+
+```bash
+# OpenRouter / LiteLLM / OpenCode Zen
+mcpnuke --targets http://localhost:9002/sse \
+  --openai-url https://openrouter.ai/api/v1 \
+  --openai-model openai/gpt-5 \
+  --openai-api-key-file ~/.secrets/openrouter.key \
+  --chain-replay --verbose
+
+# Keyless local OpenAI-compatible proxy (vLLM / llama.cpp / LiteLLM)
+mcpnuke --targets http://localhost:9002/sse \
+  --openai-url http://127.0.0.1:8000/v1 \
+  --openai-model qwen2.5-14b
+```
+
+**OpenCode CLI (`--opencode`):** routes Phases 1–4 through the local `opencode`
+CLI (`opencode run --format json`) so existing OpenCode provider subscriptions
+work without separate API keys. Optional `--opencode-model PROVIDER/MODEL`
+(`MCP_OPENCODE_MODEL`) and `--opencode-bin PATH` (`MCP_OPENCODE_BIN`). Because
+untrusted MCP tool descriptions and responses can contain prompt injection,
+mcpnuke runs OpenCode inside a six-layer sandbox:
+
+1. **Fail-loud preflight:** verifies the `opencode` binary on `PATH` before
+   scanning and detects CLI major version (`v1` vs `v2`, defaulting to the
+   stricter `v2` schema if unparseable).
+2. **Deny-all tool policy:** sets `OPENCODE_CONFIG_CONTENT` to deny all tool
+   permissions (`permissions: [{action: "*", resource: "*", effect: "deny"}]`
+   plus mandatory `--standalone --archived` on v2; `permission: {"*": "deny"}`
+   and `OPENCODE_PERMISSION` on v1). Never passes `--auto`, `--yolo`, or
+   `--dangerously-skip-permissions`.
+3. **Isolated workspace:** runs every call in a fresh empty `0700` temporary
+   directory so workspace files are unreachable.
+4. **Scrubbed environment:** strips target and scanner secrets (`MCP_AUTH_TOKEN`,
+   `MCP_SECOND_AUTH_TOKEN`, `MCP_CLIENT_SECRET`, `MCP_SECOND_CLIENT_SECRET`,
+   `MCP_INTROSPECT_CLIENT_SECRET`, `MCPNUKE_K8S_TOKEN`, `MCPNUKE_RUNNER_TOKEN`,
+   `MCP_OPENAI_API_KEY`) from the child process while keeping OpenCode auth.
+5. **Prompt on stdin:** passes untrusted MCP data via `stdin`, never `argv`.
+6. **Post-run NDJSON audit:** aborts with `RuntimeError` if any `tool_use` event
+   reports `state.status == "completed"`.
+
+```bash
+mcpnuke --targets http://localhost:9002/sse \
+  --opencode --opencode-model openrouter/openai/gpt-5 --chain-replay --verbose
+```
 
 **Priority actions (every report):** after the severity counts, mcpnuke prints
 a short **Priority actions (fix these first)** list and writes matching

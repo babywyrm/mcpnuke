@@ -100,6 +100,13 @@ Generated from the parser, so it cannot fall behind the code.
 | `--ollama-analysis URL` | Use a local/networked Ollama instance as the AI analysis backend instead of Claude. No API key required. Example: --ollama-analysis http://<ollama-host>:11434. Runs the same four phases as Claude (tool schemas, responses, chain reasoning, and --chain-replay). Structured calls send think=false so thinking models emit JSON instead of burning the HTTP timeout. Compare with --claude to benchmark local vs cloud quality. |
 | `--ollama-ensemble MODELS` | Run AI analysis with multiple Ollama models and surface consensus findings. Comma-separated model list, e.g. --ollama-ensemble qwen2.5:14b,qwen2.5:7b,qwen3:4b. Requires --ollama-analysis. Findings where 2+ models independently flag the same taxonomy ID are tagged [CONSENSUS Nx] (high confidence); single-model findings are tagged [CANDIDATE]. Use this to validate AI findings without relying on one model. |
 | `--ollama-model MODEL` | Ollama model to use when --ollama-analysis is set (default: qwen2.5:14b). Larger models produce more thorough analysis; smaller models are faster. |
+| `--openai-url URL` | OpenAI-compatible /chat/completions base URL for AI analysis (e.g. https://openrouter.ai/api/v1, https://opencode.ai/zen/v1, or a local LiteLLM/vLLM proxy). Also reads MCP_OPENAI_URL. Tool-less HTTP calls only; requires --openai-model. |
+| `--openai-model MODEL` | Model ID to send to --openai-url (e.g. openai/gpt-5 or anthropic/claude-sonnet-4-6). Also reads MCP_OPENAI_MODEL. |
+| `--openai-api-key KEY` | Bearer API key for --openai-url (optional for keyless local proxies). Also reads MCP_OPENAI_API_KEY; prefer --openai-api-key-file to keep keys out of process listings. |
+| `--openai-api-key-file PATH` | Read the --openai-url bearer API key from a file (keeps secrets out of argv and ps output). Explicit --openai-api-key wins if both are set. |
+| `--opencode` | Use the local OpenCode CLI (`opencode run --format json`) as the AI judge backend. Runs inside a deny-all tool sandbox (OPENCODE_CONFIG_CONTENT, --standalone/--archived on v2, empty 0700 temp cwd, scrubbed secret env, stdin prompt, NDJSON tool-execution abort). |
+| `--opencode-model PROVIDER/MODEL` | Model override passed to `opencode run --model` (e.g. openrouter/openai/gpt-5). Defaults to your configured OpenCode default model. Also reads MCP_OPENCODE_MODEL. |
+| `--opencode-bin PATH` | Path or binary name for the OpenCode CLI (default: opencode). Also reads MCP_OPENCODE_BIN. |
 
 ## Tool Server
 
@@ -205,6 +212,11 @@ Each variable supplies the default for one flag; passing the flag wins. Only nam
 | `MCP_OIDC_RESOURCE` | `--oidc-resource` |
 | `MCP_OIDC_SCOPE` | `--oidc-scope` |
 | `MCP_OIDC_URL` | `--oidc-url` |
+| `MCP_OPENAI_API_KEY` | `--openai-api-key` |
+| `MCP_OPENAI_MODEL` | `--openai-model` |
+| `MCP_OPENAI_URL` | `--openai-url` |
+| `MCP_OPENCODE_BIN` | `--opencode-bin` |
+| `MCP_OPENCODE_MODEL` | `--opencode-model` |
 | `MCP_SECOND_AUTH_TOKEN` | `--second-auth-token` |
 | `MCP_SECOND_CLIENT_ID` | `--second-client-id` |
 | `MCP_SECOND_CLIENT_SECRET` | `--second-client-secret` |

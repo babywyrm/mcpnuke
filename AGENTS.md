@@ -109,8 +109,9 @@ not a lab name, to pick the command.
 - `--fast`: full catalog, invoke probes sampled to the top five.
 - `--safe-mode`: skip tools classified as delete, exec, send, write, or egress.
 - `--chain-replay --cross-server` with `--trust-set`: replay a proposed chain,
-  including a step that names another server in the set. Needs `--claude` or
-  `--ollama-analysis`. Halted chains are not findings. A reproduced chain is
+  including a step that names another server in the set. Needs `--claude`,
+  `--ollama-analysis`, `--openai-url`, or `--opencode`. Halted chains are not
+  findings. A reproduced chain is
   one whose earlier output landed in a parameter the later tool declares.
 - `--generate-policy FILE`: proved chains become DENY on the sink and HOLD on
   earlier sources. Edit the YAML before applying it.

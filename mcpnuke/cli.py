@@ -533,6 +533,60 @@ def _add_ai_arguments(group: ArgumentGroup) -> None:
         help="Ollama model to use when --ollama-analysis is set (default: qwen2.5:14b). "
         "Larger models produce more thorough analysis; smaller models are faster.",
     )
+    group.add_argument(
+        "--openai-url",
+        metavar="URL",
+        default=os.environ.get("MCP_OPENAI_URL"),
+        help="OpenAI-compatible /chat/completions base URL for AI analysis "
+        "(e.g. https://openrouter.ai/api/v1, https://opencode.ai/zen/v1, "
+        "or a local LiteLLM/vLLM proxy). Also reads MCP_OPENAI_URL. "
+        "Tool-less HTTP calls only; requires --openai-model.",
+    )
+    group.add_argument(
+        "--openai-model",
+        metavar="MODEL",
+        default=os.environ.get("MCP_OPENAI_MODEL"),
+        help="Model ID to send to --openai-url (e.g. openai/gpt-5 or "
+        "anthropic/claude-sonnet-4-6). Also reads MCP_OPENAI_MODEL.",
+    )
+    group.add_argument(
+        "--openai-api-key",
+        metavar="KEY",
+        default=os.environ.get("MCP_OPENAI_API_KEY"),
+        help="Bearer API key for --openai-url (optional for keyless local proxies). "
+        "Also reads MCP_OPENAI_API_KEY; prefer --openai-api-key-file to keep keys "
+        "out of process listings.",
+    )
+    group.add_argument(
+        "--openai-api-key-file",
+        metavar="PATH",
+        default=None,
+        help="Read the --openai-url bearer API key from a file (keeps secrets out of "
+        "argv and ps output). Explicit --openai-api-key wins if both are set.",
+    )
+    group.add_argument(
+        "--opencode",
+        action="store_true",
+        help="Use the local OpenCode CLI (`opencode run --format json`) as the AI "
+        "judge backend. Runs inside a deny-all tool sandbox (OPENCODE_CONFIG_CONTENT, "
+        "--standalone/--archived on v2, empty 0700 temp cwd, scrubbed secret env, "
+        "stdin prompt, NDJSON tool-execution abort).",
+    )
+    group.add_argument(
+        "--opencode-model",
+        metavar="PROVIDER/MODEL",
+        default=os.environ.get("MCP_OPENCODE_MODEL"),
+        help="Model override passed to `opencode run --model` (e.g. "
+        "openrouter/openai/gpt-5). Defaults to your configured OpenCode default model. "
+        "Also reads MCP_OPENCODE_MODEL.",
+    )
+    group.add_argument(
+        "--opencode-bin",
+        metavar="PATH",
+        default=os.environ.get("MCP_OPENCODE_BIN", "opencode"),
+        help="Path or binary name for the OpenCode CLI (default: opencode). "
+        "Also reads MCP_OPENCODE_BIN.",
+    )
 
 
 def _add_tool_server_arguments(group: ArgumentGroup) -> None:

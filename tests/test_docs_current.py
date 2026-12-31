@@ -80,6 +80,8 @@ GROUP_PREFIX_RULES: tuple[tuple[str, str], ...] = (
     ("--claude", "AI Analysis"),
     ("--bedrock", "AI Analysis"),
     ("--ollama", "AI Analysis"),
+    ("--openai", "AI Analysis"),
+    ("--opencode", "AI Analysis"),
     ("--policy-", "Policy Generation"),
     ("--generate-policy", "Policy Generation"),
     ("--inference", "Inference Backend"),

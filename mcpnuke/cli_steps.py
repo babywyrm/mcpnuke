@@ -259,13 +259,64 @@ def _k8s_setup(args: argparse.Namespace, urls: list[str], console: Console) -> N
 
 def _validate_ai_backend(args: argparse.Namespace) -> None:
     """Fail fast on AI flags that cannot work, before any scan or network call."""
+    import shutil
+    from urllib.parse import urlparse
+
+    from mcpnuke.core.auth import read_secret_file
     from mcpnuke.core.llm import configure_bedrock
 
-    if args.claude and args.ollama_analysis:
-        print("Error: --claude and --ollama-analysis are mutually exclusive.", file=sys.stderr)
+    openai_url = getattr(args, "openai_url", None)
+    openai_model = getattr(args, "openai_model", None)
+    opencode_enabled = bool(getattr(args, "opencode", False))
+    opencode_bin = getattr(args, "opencode_bin", "opencode") or "opencode"
+
+    active_backends: list[str] = []
+    if args.claude:
+        active_backends.append("--claude")
+    if args.ollama_analysis:
+        active_backends.append("--ollama-analysis")
+    if openai_url:
+        active_backends.append("--openai-url")
+    if opencode_enabled:
+        active_backends.append("--opencode")
+    if len(active_backends) > 1:
+        print(
+            f"Error: {', '.join(active_backends)} are mutually exclusive. Choose one AI backend.",
+            file=sys.stderr,
+        )
         sys.exit(EXIT_ERROR)
     if args.ollama_ensemble and not args.ollama_analysis:
         print("Error: --ollama-ensemble requires --ollama-analysis.", file=sys.stderr)
+        sys.exit(EXIT_ERROR)
+
+    if openai_url:
+        parsed = urlparse(str(openai_url))
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            print(
+                f"Error: --openai-url must be an http:// or https:// URL (got {openai_url!r}).",
+                file=sys.stderr,
+            )
+            sys.exit(EXIT_ERROR)
+        if not openai_model:
+            print(
+                "Error: --openai-url requires --openai-model (or MCP_OPENAI_MODEL).",
+                file=sys.stderr,
+            )
+            sys.exit(EXIT_ERROR)
+        key_file = getattr(args, "openai_api_key_file", None)
+        if not getattr(args, "openai_api_key", None) and key_file:
+            try:
+                args.openai_api_key = read_secret_file(key_file)
+            except RuntimeError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                sys.exit(EXIT_ERROR)
+
+    if opencode_enabled and not shutil.which(opencode_bin):
+        print(
+            f"Error: --opencode requested, but binary '{opencode_bin}' was not found on PATH.\n"
+            "  Install OpenCode or pass --opencode-bin /path/to/opencode.",
+            file=sys.stderr,
+        )
         sys.exit(EXIT_ERROR)
 
     if args.ollama_analysis:
@@ -442,6 +493,12 @@ def _base_probe_opts(
         "ollama_analysis": getattr(args, "ollama_analysis", None),
         "ollama_model": getattr(args, "ollama_model", "qwen2.5:14b"),
         "ollama_ensemble": getattr(args, "ollama_ensemble", None),
+        "openai_url": getattr(args, "openai_url", None),
+        "openai_model": getattr(args, "openai_model", None),
+        "openai_api_key": getattr(args, "openai_api_key", None),
+        "opencode": bool(getattr(args, "opencode", False)),
+        "opencode_model": getattr(args, "opencode_model", None),
+        "opencode_bin": getattr(args, "opencode_bin", "opencode") or "opencode",
         "fast": args.fast,
         "coverage_n": getattr(args, "coverage", None) or 0,
         "probe_workers": probe_workers,
@@ -691,6 +748,16 @@ def _print_scan_panel(
             panel_lines.append(f"    models: {models_str}")
         else:
             panel_lines.append(f"AI: Ollama ({args.ollama_analysis}, model={args.ollama_model})")
+    elif getattr(args, "openai_url", None):
+        panel_lines.append(
+            f"AI: OpenAI-compat ({escape(str(args.openai_url))}, "
+            f"model={escape(str(getattr(args, 'openai_model', '') or ''))})"
+        )
+    elif getattr(args, "opencode", False):
+        oc_model = getattr(args, "opencode_model", None) or "default"
+        panel_lines.append(
+            f"AI: OpenCode CLI (model={escape(str(oc_model))}, sandbox=deny-all)"
+        )
 
     if deterministic:
         panel_lines.append("Deterministic: True")

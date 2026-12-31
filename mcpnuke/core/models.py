@@ -41,6 +41,12 @@ class ProbeOpts(TypedDict, total=False):
     ollama_analysis: str | None
     ollama_model: str
     ollama_ensemble: str | None
+    openai_url: str | None
+    openai_model: str | None
+    openai_api_key: str | None
+    opencode: bool
+    opencode_model: str | None
+    opencode_bin: str
     fast: bool
     coverage_n: int
     probe_workers: int

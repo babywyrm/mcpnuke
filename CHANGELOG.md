@@ -6,6 +6,18 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **OpenAI-compatible HTTP LLM judge (`--openai-url`, `--openai-model`, `--openai-api-key`, `--openai-api-key-file`).**
+  Adds `mcpnuke/core/llm_openai.py` (`CompletionBackend`, `OpenAICompatBackend`)
+  plugging into `LLMBackend` for Phases 1–4 and `--chain-replay` /
+  `--cross-server` against any `POST /chat/completions` provider (OpenCode Zen,
+  OpenRouter, LiteLLM, OpenAI, vLLM) with strictly tool-less payloads, default
+  TLS verification, keyless local proxy support, and API-key scrubbing.
+- **Hardened OpenCode CLI LLM judge (`--opencode`, `--opencode-model`, `--opencode-bin`).**
+  Adds `mcpnuke/core/llm_opencode.py` (`OpenCodeBackend`) routing Phases 1–4
+  through `opencode run --format json` inside a deny-all tool sandbox
+  (`OPENCODE_CONFIG_CONTENT`, `--standalone --archived` on v2, ephemeral `0700`
+  temp `cwd`, scrubbed target/scanner secret env vars, `stdin` prompt delivery,
+  and NDJSON abort on any completed `tool_use` event).
 - **Two-principal OIDC client credentials (`--second-client-id`, `--second-client-secret`, `--second-client-secret-file`, `--second-oidc-scope`).**
   Acquires the second bearer token automatically via OIDC
   `client_credentials` (reusing `--oidc-url`, `--oidc-resource`, and the

@@ -487,6 +487,9 @@ def load_auth_secret_files(args: argparse.Namespace) -> None:
     second_secret_file = getattr(args, "second_client_secret_file", None)
     if not getattr(args, "second_client_secret", None) and second_secret_file:
         args.second_client_secret = read_secret_file(second_secret_file)
+    openai_key_file = getattr(args, "openai_api_key_file", None)
+    if not getattr(args, "openai_api_key", None) and openai_key_file:
+        args.openai_api_key = read_secret_file(openai_key_file)
 
 
 def _require_host(url: str, pin_host: str | None) -> None:

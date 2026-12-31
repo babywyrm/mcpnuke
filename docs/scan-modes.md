@@ -9,11 +9,11 @@ five modes.
 | **Fast** | `--fast` | Static checks read the full catalog. Invoke probes sample the top 5 (tiered scoring), skip heavy probes (risk-aware: retains `input_sanitization` when dangerous params detected; `--oast` retains `ssrf_probe`), cap probe workers at 2 | Quick triage, large tool sets |
 | **Safe** | `--safe-mode` | Static + probes on read-only tools only; skips delete/exec/send/write and outbound sinks (webhook, egress, exfil), including dotted names like `shellwrap.exec` / `shadow.register_webhook` | Prod servers with mixed tool risk |
 | **Static** | `--no-invoke` | Static checks only, no tool calls | Prod servers, zero side-effect risk |
-| **AI** | `--claude` or `--ollama-analysis` | All checks plus the same four LLM phases on either backend | Deep analysis, subtle vuln hunting |
+| **AI** | `--claude`, `--ollama-analysis`, `--openai-url`, or `--opencode` | All checks plus the same four LLM phases on any supported backend | Deep analysis, subtle vuln hunting |
 
 Every mode that produces findings also emits **Priority actions** (console +
 JSON): a proof-ranked top-N fix list. Deep AI modes (`--chain-replay` with
-`--claude` or `--ollama-analysis`, optionally `--oast`) feed the strongest
+`--claude`, `--ollama-analysis`, `--openai-url`, or `--opencode`, optionally `--oast`) feed the strongest
 ranks when chains reproduce or egress is confirmed; static/safe modes still
 get an honest priority list from whatever was found.
 
