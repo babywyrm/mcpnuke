@@ -186,8 +186,9 @@ mcpnuke runs OpenCode inside a six-layer sandbox:
    directory so workspace files are unreachable.
 4. **Scrubbed environment:** strips target and scanner secrets (`MCP_AUTH_TOKEN`,
    `MCP_SECOND_AUTH_TOKEN`, `MCP_CLIENT_SECRET`, `MCP_SECOND_CLIENT_SECRET`,
-   `MCP_INTROSPECT_CLIENT_SECRET`, `MCPNUKE_K8S_TOKEN`, `MCPNUKE_RUNNER_TOKEN`,
-   `MCP_OPENAI_API_KEY`) from the child process while keeping OpenCode auth.
+   `MCP_INTROSPECT_CLIENT_SECRET`, `MCP_DPOP_PROOF`, `MCPNUKE_K8S_TOKEN`,
+   `MCPNUKE_RUNNER_TOKEN`, `MCP_OPENAI_API_KEY`) from the child process while
+   keeping OpenCode auth.
 5. **Prompt on stdin:** passes untrusted MCP data via `stdin`, never `argv`.
 6. **Post-run NDJSON audit:** aborts with `RuntimeError` if any `tool_use` event
    reports `state.status == "completed"`.

@@ -452,3 +452,23 @@ class TestSandboxInvariants:
         )
         assert isinstance(seen_cs["backend"], OpenCodeBackend)
         assert seen_cs["model"] == "openrouter/openai/gpt-5"
+
+    def test_every_cli_secret_env_var_is_scrubbed(self) -> None:
+        """Invariant: every secret-bearing env var read by mcpnuke/cli.py is scrubbed."""
+        import re
+
+        cli_src = Path("mcpnuke/cli.py").read_text(encoding="utf-8")
+        literal_vars = set(re.findall(r'os\.environ\.get\(\s*"([A-Z0-9_]+)"', cli_src))
+        # Also include the imported constant env names used in cli.py.
+        from mcpnuke.cli import AUTH_TOKEN_ENV, SECOND_AUTH_TOKEN_ENV
+
+        all_cli_env_vars = literal_vars | {AUTH_TOKEN_ENV, SECOND_AUTH_TOKEN_ENV}
+        secret_suffixes = ("_TOKEN", "_SECRET", "_API_KEY", "_KEY", "_PROOF", "_PASSWORD")
+        cli_secrets = {
+            name
+            for name in all_cli_env_vars
+            if name.startswith(("MCP_", "MCPNUKE_")) and name.endswith(secret_suffixes)
+        }
+        assert "MCP_DPOP_PROOF" in cli_secrets
+        missing = cli_secrets - set(SCRUBBED_ENV_VARS)
+        assert missing == set(), f"CLI secret env vars missing from SCRUBBED_ENV_VARS: {sorted(missing)}"
