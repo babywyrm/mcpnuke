@@ -11,7 +11,9 @@ All notable changes to this submodule are documented here.
   plugging into `LLMBackend` for Phases 1–4 and `--chain-replay` /
   `--cross-server` against any `POST /chat/completions` provider (OpenCode Zen,
   OpenRouter, LiteLLM, OpenAI, vLLM) with strictly tool-less payloads, default
-  TLS verification, keyless local proxy support, and API-key scrubbing.
+  TLS verification, `follow_redirects=False`, 16 MiB bounded response decoding,
+  refusal of embedded URL credentials and plaintext non-loopback `http://` API
+  keys, keyless local proxy support, and API-key scrubbing.
 - **Hardened OpenCode CLI LLM judge (`--opencode`, `--opencode-model`, `--opencode-bin`).**
   Adds `mcpnuke/core/llm_opencode.py` (`OpenCodeBackend`) routing Phases 1–4
   through `opencode run --format json` inside a deny-all tool sandbox

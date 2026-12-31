@@ -290,14 +290,16 @@ def _validate_ai_backend(args: argparse.Namespace) -> None:
         sys.exit(EXIT_ERROR)
 
     if openai_url:
-        parsed = urlparse(str(openai_url))
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            print(
-                f"Error: --openai-url must be an http:// or https:// URL (got {openai_url!r}).",
-                file=sys.stderr,
-            )
-            sys.exit(EXIT_ERROR)
+        from mcpnuke.core.llm_openai import validate_openai_endpoint
+
         if not openai_model:
+            parsed = urlparse(str(openai_url))
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                print(
+                    f"Error: --openai-url must be an http:// or https:// URL (got {openai_url!r}).",
+                    file=sys.stderr,
+                )
+                sys.exit(EXIT_ERROR)
             print(
                 "Error: --openai-url requires --openai-model (or MCP_OPENAI_MODEL).",
                 file=sys.stderr,
@@ -310,6 +312,11 @@ def _validate_ai_backend(args: argparse.Namespace) -> None:
             except RuntimeError as exc:
                 print(f"Error: {exc}", file=sys.stderr)
                 sys.exit(EXIT_ERROR)
+        try:
+            validate_openai_endpoint(str(openai_url), getattr(args, "openai_api_key", None))
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(EXIT_ERROR)
 
     if opencode_enabled and not shutil.which(opencode_bin):
         print(

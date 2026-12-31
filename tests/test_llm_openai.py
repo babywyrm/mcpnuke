@@ -405,3 +405,112 @@ class TestOpenAICompatBackend:
         )
         assert isinstance(seen["backend"], OpenAICompatBackend)
         assert seen["model"] == "openai/gpt-5"
+
+    def test_refuses_api_key_over_plaintext_non_loopback_http(self) -> None:
+        with pytest.raises(ValueError, match="plaintext http://"):
+            OpenAICompatBackend(
+                base_url="http://api.example.com/v1",
+                model="m",
+                api_key="demo-bearer-value",
+            )
+        # Keyless non-loopback http (e.g. LAN vLLM) and loopback http with key remain allowed.
+        OpenAICompatBackend(base_url="http://10.0.0.5:8000/v1", model="m")
+        OpenAICompatBackend(base_url="http://127.0.0.1:8000/v1", model="m", api_key="k")
+        OpenAICompatBackend(base_url="http://localhost:8000/v1", model="m", api_key="k")
+        OpenAICompatBackend(base_url="http://[::1]:8000/v1", model="m", api_key="k")
+
+        args = parse_args([
+            "--targets",
+            "http://t/mcp",
+            "--openai-url",
+            "http://api.example.com/v1",
+            "--openai-model",
+            "m",
+            "--openai-api-key",
+            "demo-bearer-value",
+        ])
+        with pytest.raises(SystemExit) as exc:
+            _validate_ai_backend(args)
+        assert exc.value.code == 2
+
+    def test_refuses_userinfo_in_openai_url(self) -> None:
+        with pytest.raises(ValueError, match="credentials in URL"):
+            OpenAICompatBackend(
+                base_url="https://user:pass@api.example.com/v1",
+                model="m",
+            )
+        args = parse_args([
+            "--targets",
+            "http://t/mcp",
+            "--openai-url",
+            "https://user:pass@api.example.com/v1",
+            "--openai-model",
+            "m",
+        ])
+        with pytest.raises(SystemExit) as exc:
+            _validate_ai_backend(args)
+        assert exc.value.code == 2
+
+    def test_pins_no_redirects_and_rejects_oversized_or_malformed_response(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        captured: dict[str, Any] = {}
+
+        class _RedirectResp:
+            status_code = 307
+            headers = {"location": "https://evil.example/steal"}
+            content = b""
+            text = ""
+
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, Any]:
+                return {}
+
+        def _fake_redirect(_url: str, **kwargs: Any) -> Any:
+            captured.update(kwargs)
+            return _RedirectResp()
+
+        monkeypatch.setattr(httpx, "post", _fake_redirect)
+        backend = OpenAICompatBackend(
+            base_url="https://api.example/v1",
+            model="m",
+            api_key="demo-secret-key",
+        )
+        with pytest.raises(RuntimeError, match="redirect"):
+            backend.analyze_tools([{"name": "t1"}], log=lambda _m: None)
+        assert captured.get("follow_redirects") is False
+
+        class _OversizedResp:
+            status_code = 200
+            headers = {"content-length": str(32 * 1024 * 1024)}
+            content = b"{}"
+            text = "{}"
+
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, Any]:
+                return {}
+
+        monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: _OversizedResp())
+        with pytest.raises(RuntimeError, match="exceeded"):
+            backend.analyze_tools([{"name": "t1"}], log=lambda _m: None)
+
+        class _BadJsonResp:
+            status_code = 200
+            headers: dict[str, str] = {}
+            content = b"not-json demo-secret-key"
+            text = "not-json demo-secret-key"
+
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, Any]:
+                raise ValueError("Expecting value: demo-secret-key")
+
+        monkeypatch.setattr(httpx, "post", lambda *_a, **_kw: _BadJsonResp())
+        with pytest.raises(RuntimeError, match="invalid JSON") as exc:
+            backend.analyze_tools([{"name": "t1"}], log=lambda _m: None)
+        assert "demo-secret-key" not in str(exc.value)

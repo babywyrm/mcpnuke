@@ -39,3 +39,24 @@ def test_ollama_ensemble_splits_the_model_list() -> None:
     llm, ensemble = _dispatch({"ollama_analysis": "http://o", "ollama_ensemble": "a, b c"})
     assert ensemble.call_args.kwargs["models"] == ["a", "b", "c"]
     llm.assert_not_called()
+
+
+def test_openai_url_passes_openai_compat_backend() -> None:
+    llm, ensemble = _dispatch(
+        {"openai_url": "https://openrouter.ai/api/v1", "openai_model": "openai/gpt-5"}
+    )
+    backend = llm.call_args.kwargs["llm_backend"]
+    assert llm.call_args.kwargs["model"] == "openai/gpt-5"
+    assert type(backend).__name__ == "OpenAICompatBackend"
+    ensemble.assert_not_called()
+
+
+def test_opencode_passes_opencode_backend() -> None:
+    with patch("mcpnuke.core.llm_opencode.detect_opencode_major", return_value=2):
+        llm, ensemble = _dispatch(
+            {"opencode": True, "opencode_model": "openrouter/openai/gpt-5", "opencode_bin": "opencode"}
+        )
+    backend = llm.call_args.kwargs["llm_backend"]
+    assert llm.call_args.kwargs["model"] == "openrouter/openai/gpt-5"
+    assert type(backend).__name__ == "OpenCodeBackend"
+    ensemble.assert_not_called()

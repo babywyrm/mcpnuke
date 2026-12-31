@@ -45,7 +45,7 @@ bearer on `/scans`. `/health` stays open.
 |------|-------|
 | Static metadata analysis (schema, permissions, credentials) | **Strong** — 54 static checks |
 | Behavioral probes (tool invocation, SSRF, injection, exfil) | **Strong** — 6 light + 26 deep probes |
-| AI-augmented analysis (Claude + Ollama) | **Strong** — 4-phase analysis, ensemble consensus; Phase 4 chain replay, cross-server steps, and trust sets as of 6.21.0 |
+| AI-augmented analysis (Claude, Ollama, OpenAI-compat, OpenCode CLI) | **Strong** — 4-phase analysis, ensemble consensus, tool-less OpenAI HTTP, sandboxed OpenCode CLI; Phase 4 chain replay, cross-server steps, and trust sets |
 | Transport security (JWT, DPoP, SSE) | **Strong** — 8 JWT, 3 DPoP, 1 SSE |
 | Lane coverage (5 identity lanes) | **All 5 represented** |
 | Taxonomy coverage | **54/57 IDs (95%)** — Tier 1 complete, see gap map below |

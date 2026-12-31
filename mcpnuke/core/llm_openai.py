@@ -8,10 +8,12 @@ are ever sent to the model.
 
 from __future__ import annotations
 
+import ipaddress
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -27,6 +29,7 @@ from mcpnuke.core.llm_prompts import (
     _tool_analysis_prompt,
 )
 from mcpnuke.core.terminal import escape
+from mcpnuke.core.transports.http import MAX_RESPONSE_BYTES
 
 DEFAULT_TIMEOUT: float = 180.0
 DEFAULT_MAX_TOKENS: int = 8000
@@ -134,11 +137,64 @@ class CompletionBackend(ABC):
         return revised[0] if revised else None
 
 
+def _is_loopback_host(hostname: str | None) -> bool:
+    if not hostname:
+        return False
+    lowered = hostname.lower().rstrip(".")
+    if lowered == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(lowered.strip("[]"))
+    except ValueError:
+        return False
+    mapped = getattr(ip, "ipv4_mapped", None)
+    return bool((mapped or ip).is_loopback)
+
+
+def validate_openai_endpoint(base_url: str, api_key: str | None = None) -> None:
+    """Validate an OpenAI-compatible base URL and transport security invariants."""
+    parsed = urlparse(base_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError(f"--openai-url must be an http:// or https:// URL (got {base_url!r}).")
+    if parsed.username or parsed.password:
+        raise ValueError(
+            "Refusing embedded credentials in URL; pass --openai-api-key-file or MCP_OPENAI_API_KEY."
+        )
+    if api_key and parsed.scheme == "http" and not _is_loopback_host(parsed.hostname):
+        raise ValueError(
+            f"Refusing to send API key over plaintext http:// to non-loopback host "
+            f"{parsed.hostname!r}; use https:// or omit the key for a keyless local proxy."
+        )
+
+
 def _chat_completions_url(base_url: str) -> str:
     cleaned = base_url.rstrip("/")
     if cleaned.endswith("/chat/completions"):
         return cleaned
     return f"{cleaned}/chat/completions"
+
+
+def _check_response_size(resp: httpx.Response) -> None:
+    headers = getattr(resp, "headers", None)
+    if headers is not None:
+        raw_cl = headers.get("content-length") if hasattr(headers, "get") else None
+        if raw_cl is not None:
+            try:
+                if int(str(raw_cl)) > MAX_RESPONSE_BYTES:
+                    raise RuntimeError(
+                        f"OpenAI-compatible response exceeded {MAX_RESPONSE_BYTES} byte limit."
+                    )
+            except ValueError:
+                pass
+    content = getattr(resp, "content", None)
+    if isinstance(content, (bytes, bytearray)):
+        size = len(content)
+    else:
+        size = len(str(getattr(resp, "text", "")).encode("utf-8"))
+    if size > MAX_RESPONSE_BYTES:
+        raise RuntimeError(
+            f"OpenAI-compatible response exceeded {MAX_RESPONSE_BYTES} byte limit."
+        )
 
 
 def _extract_choice_text(data: dict[str, Any]) -> tuple[str, str]:
@@ -178,6 +234,7 @@ class OpenAICompatBackend(CompletionBackend):
         timeout: float = DEFAULT_TIMEOUT,
         verify_tls: bool = True,
     ) -> None:
+        validate_openai_endpoint(base_url, api_key)
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
@@ -224,7 +281,15 @@ class OpenAICompatBackend(CompletionBackend):
                 headers=headers,
                 timeout=self.timeout,
                 verify=self.verify_tls,
+                follow_redirects=False,
             )
+            if 300 <= resp.status_code < 400:
+                raise RuntimeError(
+                    self._scrub(
+                        f"OpenAI-compatible endpoint returned redirect ({resp.status_code}); "
+                        "refusing to follow redirects."
+                    )
+                )
             resp.raise_for_status()
         except httpx.TimeoutException as exc:
             raise RuntimeError(
@@ -239,7 +304,13 @@ class OpenAICompatBackend(CompletionBackend):
             ) from exc
 
         elapsed = time.time() - t0
-        data_raw = resp.json()
+        _check_response_size(resp)
+        try:
+            data_raw = resp.json()
+        except (ValueError, RecursionError) as exc:
+            raise RuntimeError(
+                self._scrub(f"OpenAI-compatible endpoint returned invalid JSON: {exc}")
+            ) from exc
         data: dict[str, Any] = data_raw if isinstance(data_raw, dict) else {}
         text, finish_reason = _extract_choice_text(data)
         usage_raw = data.get("usage")
