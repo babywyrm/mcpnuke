@@ -223,6 +223,35 @@ git commit -m "security: apply mcpnuke-recommended policy"
 
 ---
 
+## OWASP Alignment in CI
+
+Every `--json report.json` output automatically carries structured OWASP
+alignment summaries (`owasp_agentic`, `owasp_mcp`, and `owasp_llm`) alongside
+raw findings and `priority_actions`. Pass `--owasp-agentic --owasp --by-lane`
+to also print the tables in job logs:
+
+```bash
+mcpnuke --targets "$MCP_TARGET" \
+  --no-invoke \
+  --owasp-agentic --owasp --by-lane \
+  --json report.json \
+  --fail-on high
+```
+
+In GitHub Actions or GitLab CI, inspect categories directly with `jq` (for
+example, to publish a per-category badge or gate on specific OWASP Agentic
+categories such as `ASI05` RCE or `ASI09` annotation deception):
+
+```bash
+# List OWASP Agentic (2026) categories with findings
+jq -r '.owasp_agentic.owasp_agentic | to_entries[] | select(.value.finding_count > 0) | "\(.key) (\(.value.name)): \(.value.finding_count) \(.value.severity_tally)"' report.json
+```
+
+Full vulnerability primer and exact check-to-OWASP tables:
+**[docs/owasp-alignment.md](owasp-alignment.md)**.
+
+---
+
 ## Cross-Project Coverage Reports
 
 Use `--coverage-report` in CI to publish a per-lane coverage diff against

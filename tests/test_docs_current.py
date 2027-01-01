@@ -875,6 +875,8 @@ class TestDocLinks:
             "checks.md",
             "scan-modes.md",
             "ai-analysis.md",
+            "lanes.md",
+            "owasp-alignment.md",
             "kubernetes.md",
             "methodology.md",
             "spec-surface.md",
@@ -1117,3 +1119,45 @@ class TestLivingGuidance:
             assert "1040" not in text, rel
             assert "1940" not in text, rel
             assert "6.13.0" not in text, rel
+
+
+class TestOwaspAlignmentDoc:
+    """docs/owasp-alignment.md and docs/lanes.md stay pinned to owasp.py and lanes.yaml."""
+
+    def test_every_owasp_category_and_scope_is_documented(self) -> None:
+        from mcpnuke.reporting.owasp import (
+            AGENTIC_OUT_OF_SCOPE,
+            LLM_OUT_OF_SCOPE_2026,
+            OWASP_AGENTIC_TOP10,
+            OWASP_LLM_TOP10_2026,
+            OWASP_MCP_TOP10,
+        )
+
+        text = (_docsgen.REPO_ROOT / "docs" / "owasp-alignment.md").read_text()
+        for table in (OWASP_AGENTIC_TOP10, OWASP_MCP_TOP10, OWASP_LLM_TOP10_2026):
+            for code, title in table.items():
+                assert f"**{code}**" in text, f"{code} missing from docs/owasp-alignment.md"
+                assert title in text, f"{code} title {title!r} missing from docs/owasp-alignment.md"
+
+        for oos_code in AGENTIC_OUT_OF_SCOPE | LLM_OUT_OF_SCOPE_2026:
+            row = next(
+                (line for line in text.splitlines() if f"**{oos_code}**" in line),
+                "",
+            )
+            assert row, f"{oos_code} row missing"
+            assert "Out of scope" in row, f"{oos_code} must be marked Out of scope"
+
+    def test_lanes_doc_lists_all_five_lanes_and_links_owasp_primer(self) -> None:
+        import yaml
+
+        lanes_doc = (_docsgen.REPO_ROOT / "docs" / "lanes.md").read_text()
+        lanes_yaml = yaml.safe_load(
+            (_docsgen.REPO_ROOT / "mcpnuke" / "data" / "taxonomy" / "lanes.yaml").read_text()
+        )
+        for lane in lanes_yaml["lanes"]:
+            assert f"`{lane['slug']}`" in lanes_doc, f"lane {lane['slug']} missing from docs/lanes.md"
+            assert (
+                f"`{lane['default_nullfield_action']}`" in lanes_doc
+            ), f"default action {lane['default_nullfield_action']} missing from docs/lanes.md"
+        assert "owasp-alignment.md" in lanes_doc
+

@@ -42,6 +42,7 @@ catalog; it only samples invoke probes.
 | Quick triage | `--fast` |
 | Prod, mixed tools | `--safe-mode` |
 | Full probes | (default) |
+| OWASP & lane views | `--owasp-agentic --owasp --owasp-llm --by-lane` |
 | AI on top | `--claude`, `--ollama-analysis URL`, `--openai-url URL --openai-model MODEL`, or `--opencode` |
 
 AI phases, including chain replay, are in
@@ -126,6 +127,23 @@ mcpnuke --targets http://<mcp-host>/mcp --no-invoke --watch 60
 The first pass is a normal scan. Each later pass prints only the lane
 finding-count delta, or `no lane change`. Interrupt it to stop. The
 exit is 0, and `--fail-on` does not apply while it is looping.
+
+### "How does this server map to OWASP Agentic / MCP / LLM Top 10?"
+
+```bash
+mcpnuke --targets http://<mcp-host>/mcp --no-invoke \
+  --owasp-agentic --owasp --owasp-llm --by-lane \
+  --json report.json
+```
+
+Prints four aligned views of the same findings: **OWASP Top 10 for Agentic
+Applications (2026, `ASI01`–`ASI10`)**, **OWASP MCP Top 10 (2025,
+`MCP01`–`MCP10`)**, **OWASP Top 10 for LLM Applications (2026 default; pass
+`--owasp-llm-edition 2025` for 2025 numbering)**, and **Identity Lanes 1–5**.
+The same structured summaries are always written under `owasp_agentic`,
+`owasp_mcp`, and `owasp_llm` in `--json report.json`. Plain-language primers
+for every category and exact check mappings live in
+[`docs/owasp-alignment.md`](docs/owasp-alignment.md).
 
 ### "Which threats did this scan touch?"
 

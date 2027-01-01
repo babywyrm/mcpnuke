@@ -10,7 +10,10 @@
 Security scanner for [Model Context Protocol](https://modelcontextprotocol.io)
 servers. Combines **static metadata analysis** with **active behavioral
 probing** — connects to MCP servers, enumerates tools/resources/prompts,
-calls tools with safe payloads, and analyzes what comes back.
+calls tools with safe payloads, and maps every finding onto the **OWASP
+Agentic Top 10 (2026)**, **OWASP MCP Top 10 (2025)**, **OWASP LLM Top 10
+(2026/2025)**, and **five identity lanes** so newcomers can learn the threat
+vectors and experts can audit exact check coverage.
 
 Works against standard MCP (SSE, Streamable HTTP), **local stdio servers**
 (`npx`, `python`, etc.), non-standard tool servers (`POST /execute`), and
@@ -33,7 +36,7 @@ for training, or point at any MCP server in dev/staging/prod.
 - [Quick Start](#quick-start)
 - [How It Works](#how-it-works)
 - [Security Checks](#security-checks)
-- [Identity Lanes & Transports](#identity-lanes--transports)
+- [OWASP Alignment & Identity Lanes](#owasp-alignment--identity-lanes)
 - [CLI Reference](#cli-reference)
 - [Kubernetes Deployment](#kubernetes-deployment)
 - [Exit Code](#exit-code)
@@ -45,11 +48,12 @@ for training, or point at any MCP server in dev/staging/prod.
 
 | Document | Contents |
 |----------|----------|
+| [docs/owasp-alignment.md](docs/owasp-alignment.md) | OWASP Agentic (2026), MCP (2025), and LLM (2026/2025) primer & check map |
+| [docs/lanes.md](docs/lanes.md) | Identity lanes (1–5), transports (A–E), per-lane threat coverage |
 | [docs/cli-reference.md](docs/cli-reference.md) | Every flag, generated from the parser |
 | [docs/checks.md](docs/checks.md) | Full check inventory with severities |
 | [docs/scan-modes.md](docs/scan-modes.md) | Scan modes and fast-mode scoring |
-| [docs/ai-analysis.md](docs/ai-analysis.md) | Claude, Bedrock and Ollama analysis |
-| [docs/lanes.md](docs/lanes.md) | Identity lanes, transports, lane-aware reporting |
+| [docs/ai-analysis.md](docs/ai-analysis.md) | Claude, Bedrock, Ollama, OpenAI-compat, and OpenCode CLI analysis |
 | [docs/kubernetes.md](docs/kubernetes.md) | In-cluster deployment and posture checks |
 | [docs/methodology.md](docs/methodology.md) | Probing methodology, risk scoring, attack chains |
 | [docs/spec-surface.md](docs/spec-surface.md) | MCP 2026-08-22 roadmap: what we speak, scan, and can probe next |
@@ -146,8 +150,11 @@ finding, or run `./walkthrough/demo.sh` for the fully automated version.
   --oidc-resource http://localhost:9090/mcp
 
 # JSON report for CI (includes proof-ranked priority_actions + impact/fix/verify,
-# OWASP MCP Top 10 alignment, and an AIBOM-style inventory per target)
+# OWASP Agentic/MCP/LLM alignment, and an AIBOM-style inventory per target)
 ./scan --port-range localhost:9001-9010 --json report.json
+
+# OWASP Agentic (2026) + OWASP MCP (2025) + Identity Lane views in the terminal
+./scan --targets http://localhost:9001 --no-invoke --owasp-agentic --owasp --by-lane
 
 # Suggest a NullfieldPolicy from findings (proved chains → DENY sink + HOLD sources)
 ./scan --targets http://localhost:8080/mcp --generate-policy fix.yaml
@@ -235,30 +242,26 @@ and detection notes.
 
 ---
 
-## Identity Lanes & Transports
+## OWASP Alignment & Identity Lanes
 
-Every lane-scoped finding carries an **identity lane** (1–5, the *who*:
-human-direct → anonymous) and a **transport** (A–E, the *how*: MCP JSON-RPC
-through native LLM function-calling), resolved automatically from the
-agentic-sec taxonomy. `--by-lane` groups findings per lane.
-`--owasp` maps them onto the OWASP MCP Top 10 (2025) alignment view.
-`--owasp-llm` maps the same findings onto the OWASP Top 10 for LLM
-Applications, 2026 edition by default; `--owasp-llm-edition 2025` keeps
-the earlier numbering. Data and model poisoning, vector and embedding
-weaknesses, and misinformation are model-side: the report marks them out
-of scope, and [stoneburner](https://github.com/babywyrm/stoneburner)
-grades the model.
-`--owasp-agentic` maps them onto the OWASP Top 10 for Agentic
-Applications (2026). ASI09 covers the server-visible approval-deception
-surface (`tool_annotation_deception`); rogue agents (ASI10) are model and
-agent behavior, marked out of scope the same way.
-`--coverage-report` intersects them with a live camazotz lane corpus.
-`tests/owasp_lab` is the positive fixture for that report, one planted
-marker per OWASP MCP Top 10 category including MCP08 (`audit_evasion` via
-`disable_audit_logging`). `tests/reference_target` is the quiet server, and
-those markers stay out of it.
+MCP and agentic attack vectors are still new to many teams, so mcpnuke maps
+every finding onto three OWASP standards plus five identity lanes — giving
+newcomers a plain-language primer and experts an exact check-to-standard audit
+trail:
 
-Full tables and reporting guide: **[docs/lanes.md](docs/lanes.md)**.
+| Standard / Dimension | Coverage | Flag | Deep-dive guide |
+|----------------------|----------|------|-----------------|
+| **OWASP Top 10 for Agentic Applications (2026)** | **9 / 10** (`ASI01`–`ASI09`; `ASI10` Rogue Agents is model behavior → `stoneburner`) | `--owasp-agentic` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-agentic-applications-2026) |
+| **OWASP MCP Top 10 (2025)** | **10 / 10** (`MCP01`–`MCP10`, verified against `tests/owasp_lab`) | `--owasp` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-mcp-top-10-2025) |
+| **OWASP Top 10 for LLM Applications (2026 / 2025)** | **7 / 10** server-observable (`3` model/training/RAG categories → `stoneburner`) | `--owasp-llm` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-llm-applications-2026-default--2025-edition) |
+| **Identity Lanes (1–5) & Transports (A–E)** | **54 / 57** `MCP-T` IDs across `human-direct`, `delegated`, `machine`, `chain`, `anonymous` | `--by-lane` | [docs/lanes.md](docs/lanes.md) |
+
+Pass `--owasp-llm-edition 2025` to keep the 2025 LLM numbering. `--json`
+always writes `owasp_agentic`, `owasp_mcp`, and `owasp_llm` blocks alongside
+findings. `--coverage-report` intersects findings with a live camazotz lane
+corpus. `tests/owasp_lab` carries one planted marker per server-observable
+category (including `MCP08` `audit_evasion` and `ASI09`
+`tool_annotation_deception`); `tests/reference_target` stays quiet.
 
 ---
 

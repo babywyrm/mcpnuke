@@ -6,6 +6,13 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **OWASP alignment primer & lane coverage docs (`docs/owasp-alignment.md`, `docs/lanes.md`, `README.md`, `QUICKSTART.md`, `docs/ci-cd-guide.md`).**
+  Adds a teachable plain-language vulnerability primer and exact check/taxonomy
+  reference across OWASP Agentic Top 10 (2026, `9/10`), OWASP MCP Top 10 (2025,
+  `10/10`), and OWASP LLM Top 10 (2026/2025, `7/7` server-observable), expands
+  `docs/lanes.md` with per-lane `MCP-T` and OWASP coverage tables, surfaces
+  OWASP/lane workflows in `README.md`, `QUICKSTART.md`, and `docs/ci-cd-guide.md`,
+  and adds drift guards in `tests/test_docs_current.py`.
 - **MCP tool annotation deception check (`tool_annotation_deception`, OWASP Agentic ASI09 / MCP03).**
   New static check inspecting MCP tool `annotations` (`readOnlyHint`,
   `destructiveHint`, `openWorldHint`) for contradictions against mutating,
