@@ -228,7 +228,7 @@ all of it against DVMCP, is in **[docs/methodology.md](docs/methodology.md)**.
 
 ## Security Checks
 
-mcpnuke runs 112 checks across static, behavioral, infrastructure and aggregate
+mcpnuke runs 113 checks across static, behavioral, infrastructure and aggregate
 phases, covering 54 of 57 threat IDs (95%) in the agentic-sec threat taxonomy.
 See **[docs/checks.md](docs/checks.md)** for the full inventory with severities
 and detection notes.
@@ -249,8 +249,9 @@ weaknesses, and misinformation are model-side: the report marks them out
 of scope, and [stoneburner](https://github.com/babywyrm/stoneburner)
 grades the model.
 `--owasp-agentic` maps them onto the OWASP Top 10 for Agentic
-Applications (2026). Human-agent trust exploitation and rogue agents are
-agent and human behavior, marked out of scope the same way.
+Applications (2026). ASI09 covers the server-visible approval-deception
+surface (`tool_annotation_deception`); rogue agents (ASI10) are model and
+agent behavior, marked out of scope the same way.
 `--coverage-report` intersects them with a live camazotz lane corpus.
 `tests/owasp_lab` is the positive fixture for that report, one planted
 marker per OWASP MCP Top 10 category including MCP08 (`audit_evasion` via

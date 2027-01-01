@@ -76,6 +76,7 @@ _AGENTIC_MARKER: dict[str, str] = {
     "ASI06": "cross_tenant_memory_leak",
     "ASI07": "insecure_agent_comms",
     "ASI08": "agentic_loop",
+    "ASI09": "tool_annotation_deception",
 }
 _LLM_TABLES: dict[LlmEdition, tuple[dict[str, str], frozenset[str]]] = {
     "2025": (OWASP_LLM_TOP10, LLM_OUT_OF_SCOPE),

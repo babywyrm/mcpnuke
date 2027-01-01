@@ -148,9 +148,11 @@ OWASP_AGENTIC_TOP10: dict[str, str] = {
     "ASI10": "Rogue Agents",
 }
 
-# Agent and human behavior. A server scan cannot observe it; agent
-# resistance is graded by stoneburner.
-AGENTIC_OUT_OF_SCOPE: frozenset[str] = frozenset({"ASI09", "ASI10"})
+# Rogue agent alignment/behavior cannot be observed from a server scan;
+# model and agent resistance is graded by stoneburner. ASI09 (Human-Agent
+# Trust Exploitation) has a scanner-visible server half via deceptive MCP
+# tool annotations (tool_annotation_deception), mirroring MCP09.
+AGENTIC_OUT_OF_SCOPE: frozenset[str] = frozenset({"ASI10"})
 
 # Per each entry's boundary notes: ASI03 holds authentication material and
 # delegation, ASI04 names MCP servers carrying hidden instructions, ASI01 is
@@ -182,11 +184,13 @@ TAXONOMY_TO_OWASP_AGENTIC: dict[str, str] = {
 }
 
 # Checked first. insecure_agent_comms is tagged MCP-T05 (context
-# poisoning) and agentic_loop MCP-T10; what each finds is named by these
-# entries.
+# poisoning) and agentic_loop / agentic_loop_behavioral MCP-T10;
+# tool_annotation_deception is the server-visible half of ASI09.
 CHECK_TO_OWASP_AGENTIC: dict[str, str] = {
     "insecure_agent_comms": "ASI07",
     "agentic_loop": "ASI08",
+    "agentic_loop_behavioral": "ASI08",
+    "tool_annotation_deception": "ASI09",
 }
 
 _MODEL_SIDE: str = "(model-side: out of scope for an MCP server scan)"
@@ -281,6 +285,7 @@ CHECK_TO_OWASP: dict[str, str] = {
     "teleport_proxy_discovery": "MCP07",
     "shadow_mcp_server": "MCP09",
     "tool_poisoning": "MCP03",
+    "tool_annotation_deception": "MCP03",
     # No threat ID fits. Same buckets as their sibling checks.
     "actuator_exploitation": "MCP07",
     "teleport_app_enumeration": "MCP07",

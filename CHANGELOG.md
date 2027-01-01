@@ -6,6 +6,14 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **MCP tool annotation deception check (`tool_annotation_deception`, OWASP Agentic ASI09 / MCP03).**
+  New static check inspecting MCP tool `annotations` (`readOnlyHint`,
+  `destructiveHint`, `openWorldHint`) for contradictions against mutating,
+  destructive, or external-egress tool verbs/descriptions/parameters so host
+  auto-approval and human confirmation bypasses are caught even under
+  `--no-invoke`. Brings ASI09 (Human-Agent Trust Exploitation, server-visible
+  half) into scope in `--owasp-agentic` with a planted marker in
+  `tests/owasp_lab` (leaving only ASI10 out of scope).
 - **OpenAI-compatible HTTP LLM judge (`--openai-url`, `--openai-model`, `--openai-api-key`, `--openai-api-key-file`).**
   Adds `mcpnuke/core/llm_openai.py` (`CompletionBackend`, `OpenAICompatBackend`)
   plugging into `LLMBackend` for Phases 1–4 and `--chain-replay` /
@@ -31,6 +39,14 @@ All notable changes to this submodule are documented here.
   marketplace plugin poisoning, and dependency confusion, widened
   `DVMCP_PORTS` to `9001–9015`, and updated `docs/methodology.md`,
   `ROADMAP.md`, and `mcpnuke/data/public_targets.txt`.
+
+### Fixed
+
+- **OWASP Agentic ASI08 mapping for `agentic_loop_behavioral`.** Added
+  `"agentic_loop_behavioral": "ASI08"` to `CHECK_TO_OWASP_AGENTIC` in
+  `mcpnuke/reporting/owasp.py` so live behavioral loop findings align with
+  static `agentic_loop` under ASI08 (Cascading Failures) instead of falling
+  back to ASI02 via `MCP-T10`.
 
 ## [6.25.0] - 2026-12-28
 

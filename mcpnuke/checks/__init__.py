@@ -138,6 +138,7 @@ from mcpnuke.checks.teleport_labs import (
 )
 from mcpnuke.checks.temporal_consistency import check_temporal_consistency
 from mcpnuke.checks.theft import check_token_theft
+from mcpnuke.checks.tool_annotation_deception import check_tool_annotation_deception
 from mcpnuke.checks.tool_output_poisoning import check_credential_forwarding, check_tool_output_poisoning
 from mcpnuke.checks.tool_response_injection import check_tool_response_injection
 from mcpnuke.checks.transport import check_sse_security
@@ -243,6 +244,7 @@ _STATIC_CHECK_NAMES: tuple[str, ...] = (
     "object_idor",
     "jwt_from_output",
     "audit_evasion",
+    "tool_annotation_deception",
 )
 
 _JWT_CHECK_NAMES: tuple[str, ...] = (
@@ -618,6 +620,7 @@ def run_all_checks(
     _run("k8s_chain_probe", k8s_chain_probe, result)
     _run("object_idor", check_object_idor, result)
     _run("audit_evasion", check_audit_evasion, result)
+    _run("tool_annotation_deception", check_tool_annotation_deception, result)
     _run(
         "jwt_from_output",
         check_jwt_from_output,

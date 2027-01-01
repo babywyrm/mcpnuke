@@ -736,9 +736,10 @@ def _add_lane_arguments(group: ArgumentGroup) -> None:
         "--owasp-agentic",
         action="store_true",
         help="Map findings to the OWASP Top 10 for Agentic Applications (2026) "
-        "and print a per-category alignment report. ASI09 and ASI10 describe "
-        "agent and human behavior and are marked out of scope. Also emitted "
-        "to --json.",
+        "and print a per-category alignment report. ASI10 (Rogue Agents) describes "
+        "agent alignment behavior and is marked out of scope; ASI09 covers the "
+        "server-visible approval-deception surface (`tool_annotation_deception`). "
+        "Also emitted to --json.",
     )
     group.add_argument(
         "--coverage-report",
