@@ -59,6 +59,7 @@ for training, or point at any MCP server in dev/staging/prod.
 | [docs/spec-surface.md](docs/spec-surface.md) | MCP 2026-08-22 roadmap: what we speak, scan, and can probe next |
 | [QUICKSTART.md](QUICKSTART.md) | Recipes by goal, then the lab notes |
 | [docs/ci-cd-guide.md](docs/ci-cd-guide.md) | Integrating scans into your pipeline |
+| [walkthrough/owasp-demo.md](walkthrough/owasp-demo.md) | Zero-Docker live OWASP 10/10 & 5-lane demo walkthrough |
 | [walkthrough/README.md](walkthrough/README.md) | Guided DVMCP scan, finding by finding |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, check-authoring recipe, test invariants |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting and authorized-use guidance |
@@ -129,9 +130,10 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[all,dev]
 
 ## Quick Start
 
-**New to mcpnuke?** Try the **[DVMCP Walkthrough](walkthrough/README.md)** —
-a hands-on guide that scans 10 vulnerable MCP servers and explains every
-finding, or run `./walkthrough/demo.sh` for the fully automated version.
+**New to mcpnuke?** Run **`./walkthrough/owasp_demo.sh`** (zero Docker, under
+30s) with the **[Live OWASP 10/10 Walkthrough](walkthrough/owasp-demo.md)** to
+see every OWASP Agentic, MCP, LLM, and identity-lane vector fire against the
+built-in Acme Corp demo server, or try the Docker-based **[DVMCP Walkthrough](walkthrough/README.md)**.
 
 ```bash
 # Single target
@@ -235,8 +237,8 @@ all of it against DVMCP, is in **[docs/methodology.md](docs/methodology.md)**.
 
 ## Security Checks
 
-mcpnuke runs 113 checks across static, behavioral, infrastructure and aggregate
-phases, covering 54 of 57 threat IDs (95%) in the agentic-sec threat taxonomy.
+mcpnuke runs 120 checks across static, behavioral, infrastructure and aggregate
+phases, covering 57 of 57 threat IDs (100%) in the agentic-sec threat taxonomy.
 See **[docs/checks.md](docs/checks.md)** for the full inventory with severities
 and detection notes.
 
@@ -251,10 +253,10 @@ trail:
 
 | Standard / Dimension | Coverage | Flag | Deep-dive guide |
 |----------------------|----------|------|-----------------|
-| **OWASP Top 10 for Agentic Applications (2026)** | **9 / 10** (`ASI01`–`ASI09`; `ASI10` Rogue Agents is model behavior → `stoneburner`) | `--owasp-agentic` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-agentic-applications-2026) |
+| **OWASP Top 10 for Agentic Applications (2026)** | **10 / 10** (`ASI01`–`ASI10` server surfaces; model alignment → `stoneburner`) | `--owasp-agentic` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-agentic-applications-2026) |
 | **OWASP MCP Top 10 (2025)** | **10 / 10** (`MCP01`–`MCP10`, verified against `tests/owasp_lab`) | `--owasp` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-mcp-top-10-2025) |
-| **OWASP Top 10 for LLM Applications (2026 / 2025)** | **7 / 10** server-observable (`3` model/training/RAG categories → `stoneburner`) | `--owasp-llm` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-llm-applications-2026-default--2025-edition) |
-| **Identity Lanes (1–5) & Transports (A–E)** | **54 / 57** `MCP-T` IDs across `human-direct`, `delegated`, `machine`, `chain`, `anonymous` | `--by-lane` | [docs/lanes.md](docs/lanes.md) |
+| **OWASP Top 10 for LLM Applications (2026 / 2025)** | **10 / 10** (`LLM01`–`LLM10` server surfaces; model weights → `stoneburner`) | `--owasp-llm` | [docs/owasp-alignment.md](docs/owasp-alignment.md#owasp-top-10-for-llm-applications-2026-default--2025-edition) |
+| **Identity Lanes (1–5) & Transports (A–E)** | **57 / 57** `MCP-T` IDs across `human-direct`, `delegated`, `machine`, `chain`, `anonymous` | `--by-lane` | [docs/lanes.md](docs/lanes.md) |
 
 Pass `--owasp-llm-edition 2025` to keep the 2025 LLM numbering. `--json`
 always writes `owasp_agentic`, `owasp_mcp`, and `owasp_llm` blocks alongside

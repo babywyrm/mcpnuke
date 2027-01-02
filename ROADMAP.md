@@ -43,12 +43,12 @@ bearer on `/scans`. `/health` stays open.
 
 | Area | State |
 |------|-------|
-| Static metadata analysis (schema, permissions, credentials) | **Strong** — 55 static checks |
-| Behavioral probes (tool invocation, SSRF, injection, exfil) | **Strong** — 6 light + 26 deep probes |
+| Static metadata analysis (schema, permissions, credentials) | **Strong** — 61 static checks |
+| Behavioral probes (tool invocation, SSRF, injection, exfil) | **Strong** — 6 light + 27 deep probes |
 | AI-augmented analysis (Claude, Ollama, OpenAI-compat, OpenCode CLI) | **Strong** — 4-phase analysis, ensemble consensus, tool-less OpenAI HTTP, sandboxed OpenCode CLI; Phase 4 chain replay, cross-server steps, and trust sets |
 | Transport security (JWT, DPoP, SSE) | **Strong** — 8 JWT, 3 DPoP, 1 SSE |
 | Lane coverage (5 identity lanes) | **All 5 represented** |
-| Taxonomy coverage | **54/57 IDs (95%)** — Tier 1 complete, see gap map below |
+| Taxonomy coverage | **57/57 IDs (100%)** — complete across all 5 lanes, 0 Camazotz/DVMCP lab gaps |
 | MCP spec surface (2026-08-22 roadmap) | **Mapped** — Speak/Scan/Ready in [docs/spec-surface.md](docs/spec-surface.md) |
 | CI integration (SARIF, --fail-on) | **Done** |
 | Actionable reporting (priority actions, fix/verify, policy, `--owasp`) | **Done** — see below |
@@ -128,9 +128,9 @@ current status — several of these are tagged now.
 | T26 | Token Lifecycle & Revocation Gaps | `jwt_validation.py` | Tag |
 | T27 | LLM Cost Exhaustion & Misattribution | `rate_limit.py` + `anon_budget_exhaust.py` | Tag |
 | T28 | Teleport Role Escalation via MCP Tool | `teleport_labs.py` | Tag |
-| T29 | Policy Authoring — Write Rules That Block Attack Chains | *out of scope* — defensive | Skip |
-| T30 | Response Inspection — Craft Redaction Rules That Catch Leaks | *out of scope* — defensive | Skip |
-| T31 | Budget Tuning — Rate Limits That Stop Attackers Without Blocking Users | *out of scope* — defensive | Skip |
+| T29 | Policy Authoring — Write Rules That Block Attack Chains | `governance_surface.py` (`policy_override`) | Done |
+| T30 | Response Inspection — Craft Redaction Rules That Catch Leaks | `governance_surface.py` (`response_redaction`) | Done |
+| T31 | Budget Tuning — Rate Limits That Stop Attackers Without Blocking Users | `governance_surface.py` (`budget_tampering`) | Done |
 | T32 | Delegation Depth — Multi-Agent Identity Dilution | `delegation_depth` | Done |
 
 **Then:** 11 taggable, 3 defensive (skip). T22, T23, T32 shipped.

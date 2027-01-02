@@ -20,10 +20,17 @@ From a clone, `uv sync --all-extras`, then prefix commands with
 ```bash
 uv run mcpnuke --doctor
 uv run mcpnuke --targets http://<mcp-host>/mcp --no-invoke --verbose
+
+# Or try the zero-Docker live OWASP 10/10 demo right now (no external server needed):
+./walkthrough/owasp_demo.sh
 ```
 
 `--doctor` checks the install and does not scan. `--no-invoke` reads
-the catalog and does not call tools. Replace `<mcp-host>` with a
+the catalog and does not call tools. `./walkthrough/owasp_demo.sh` boots
+the built-in localhost Acme Corp demo server and walks through static,
+behavioral, and policy-generation scans across all 10/10 OWASP MCP,
+Agentic, and LLM categories plus all 5 identity lanes (guide in
+[`walkthrough/owasp-demo.md`](walkthrough/owasp-demo.md)). Replace `<mcp-host>` with a
 server you own. A host with no MCP endpoint still finishes: the
 finding is "No MCP endpoint found" and the exit is `1`. DVMCP's lab
 ports are in [section 8](#8-dvmcp-challenge-scan), after those servers

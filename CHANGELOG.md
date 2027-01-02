@@ -6,6 +6,20 @@ All notable changes to this submodule are documented here.
 
 ### Added
 
+- **Full 10/10 OWASP coverage (MCP, Agentic, LLM 2026 & 2025) and 57/57 (100%) taxonomy closure (`120` total checks).**
+  Adds 6 static checks and 1 deep behavioral probe covering genuine MCP server
+  surfaces while preserving clean separation from `stoneburner` model grading:
+  - `rogue_agent_surface` (`mcpnuke/checks/rogue_agent_surface.py`) — OWASP Agentic `ASI10` server surface (kill-switch/guardrail bypass, self-modifying system prompt/tool registry, unbounded autonomous background agent spawning).
+  - `training_data_poisoning` (`mcpnuke/checks/training_data_poisoning.py`) — OWASP LLM `LLM05` (2026) / `LLM04` (2025) server surface (unguarded fine-tuning dataset, RLHF feedback, and model/adapter weight writes; maps existing `model_tampered` here as well).
+  - `ungrounded_output` + `ungrounded_output_probe` (`mcpnuke/checks/ungrounded_output.py`) — OWASP LLM `LLM07` (2026) / `LLM09` (2025) server surface (static fabrication-encouraging metadata + behavioral nonexistent-sentinel probe flagging servers that fabricate confident records).
+  - Extends `rag_pipeline_injection` for untenant-scoped vector upserts and maps it to OWASP LLM `LLM09` (2026) / `LLM08` (2025).
+  - `policy_override` (`MCP-T29`), `response_redaction` (`MCP-T30`), and `budget_tampering` (`MCP-T31`) in `mcpnuke/checks/governance_surface.py` — closes the remaining 3 Lane 2 taxonomy IDs and Camazotz labs to `57/57` (`100%`) and `50/50` labs (`0` gaps).
+- **Zero-Docker realistic live demo server & walkthrough (`mcpnuke/demo/`, `walkthrough/owasp_demo.sh`, `walkthrough/owasp-demo.md`).**
+  Ships the stdlib-only, loopback-bound **Acme Corp Operations Assistant** MCP
+  demo server (`python -m mcpnuke.demo`) and one-command walkthrough script
+  demonstrating 10/10 OWASP MCP, 10/10 Agentic, 10/10 LLM, all 5 Identity Lanes,
+  live behavioral catches, and `--generate-policy` remediation with automated
+  regression coverage in `tests/test_demo_server.py`.
 - **OWASP alignment primer & lane coverage docs (`docs/owasp-alignment.md`, `docs/lanes.md`, `README.md`, `QUICKSTART.md`, `docs/ci-cd-guide.md`).**
   Adds a teachable plain-language vulnerability primer and exact check/taxonomy
   reference across OWASP Agentic Top 10 (2026, `9/10`), OWASP MCP Top 10 (2025,

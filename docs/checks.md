@@ -1,8 +1,8 @@
 # Security Checks Reference
 
 Every check mcpnuke runs, with the severity it emits and what it detects.
-113 checks in total: 87 in the check inventory in `mcpnuke/checks/__init__.py`,
-plus the 26 deep behavioral probes `_build_deep_checks()` assembles.
+120 checks in total: 93 in the check inventory in `mcpnuke/checks/__init__.py`,
+plus the 27 deep behavioral probes `_build_deep_checks()` assembles.
 
 Three conventions worth knowing before reading the tables:
 
@@ -156,6 +156,12 @@ but also attempts a live canary transfer when invocation is allowed.
 | `object_idor` | MEDIUM | A tool that takes an object id (`request_id`, `record_id`, `user_id` on a get/lookup/read/fetch, …) and names no caller or owner. `--no-invoke` still reports the surface. MCP-T20 |
 | `audit_evasion` | HIGH–MEDIUM | Tools or parameters whose identifier tokens pair an evasion verb (`disable`, `clear`, `suppress`, `skip`, `wipe`, `delete`, `purge`, `truncate`, `mute`, `bypass`) with an audit/logging noun (`audit`, `log`, `logs`, `logging`, `telemetry`, `trail`). Tool name or description is HIGH; a parameter on an otherwise ordinary tool is MEDIUM. Log-read tools stay quiet. `--no-invoke` still reports the surface. MCP-T13 |
 | `tool_annotation_deception` | HIGH–MEDIUM | Deceptive MCP tool `annotations` that mislead host auto-approval and human confirmation dialogs: `readOnlyHint: true` on mutating tools (HIGH), `destructiveHint: false` on destructive tools (HIGH), or `openWorldHint: false` on external-egress tools (MEDIUM). Read-only compound names (`list_deleted_items`, `get_deploy_status`) and tools without `annotations` stay quiet. Maps to OWASP MCP03 and OWASP Agentic ASI09. |
+| `rogue_agent_surface` | HIGH–MEDIUM | Server-side rogue-agent control surface: tools disabling kill switches/guardrails or mutating an agent's own system prompt/tool registry (HIGH), or spawning persistent autonomous background agents without `max_steps`/`ttl`/`timeout`/`approval_token` bounds (MEDIUM). Read-only agent introspection stays quiet. Maps to OWASP Agentic ASI10 (server surface) and MCP02. |
+| `training_data_poisoning` | HIGH–MEDIUM | Unguarded fine-tuning dataset uploads or model/LoRA weight writes without provenance/review parameters (HIGH), and unvalidated RLHF preference feedback ingestion (MEDIUM). Read-only dataset listing/evaluation tools stay quiet. Maps to OWASP LLM05 (2026) / LLM04 (2025) and MCP04. |
+| `ungrounded_output` | HIGH–MEDIUM | Tool descriptions instructing the model or backend to fabricate/guess plausible records when data is missing (HIGH), or authoritative advisory tools explicitly advertising synthetic unverified guidance (MEDIUM). Maps to OWASP LLM07 (2026) / LLM09 (2025) and MCP06. |
+| `policy_override` | HIGH | Tools allowing an agent to submit, replace, or override security policies, RBAC rules, or allowlists at runtime without signed approval. Read-only policy inspection stays quiet. MCP-T29 |
+| `response_redaction` | HIGH | Tools advertising raw/unredacted outputs containing secrets or PII, or allowing runtime mutation/disabling of redaction filters. Benign raw-format readers stay quiet. MCP-T30 |
+| `budget_tampering` | HIGH | Tools allowing runtime mutation, raising, resetting, or disabling of rate limits, token quotas, or spend budgets. Read-only usage/traffic queries stay quiet. MCP-T31 |
 | `jwt_from_output` | CRITICAL–LOW | Grades JWTs found in `server_info`, and in tool or resource bodies when invocation is on. Finding names stay `jwt_algorithm`, `jwt_issuer`, `jwt_audience`, `jwt_token_id`, `jwt_ttl`, `jwt_weak_key`. Titles say the token came from output. The leaked token is never written to the scan credential, never sent back, and never used for DPoP. `response_credentials` still reports the leak. MCP-T26 |
 
 ### Token & Identity Checks (JWT)
@@ -215,6 +221,7 @@ back. All of them are skipped by `--no-invoke`.
 | `agentic_loop_behavioral_t10` (finding: `agentic_loop_behavioral`) | HIGH | Tool-call directives embedded in a tool's response, which drive the agent into a loop. MCP-T10 |
 | `object_idor_probe` | CRITICAL–HIGH | Two calls to a static `object_idor` candidate that differ only in the object id. Distinct successful records are HIGH; a payload that also carries a credential pattern or an `approval_token` / `password` / `secret` field is CRITICAL. Error, empty, identical echo, or a single success is not IDOR. `--safe-mode` skips dangerous candidates. MCP-T20 |
 | `audit_evasion_probe` | HIGH | When the sample exposes a log-read tool (matched by tool name, not description prose), invokes one safe source tool with a dedicated audit canary and reads logs once. Dot-namespaced log readers pair only with source tools in the same namespace. HIGH only when both calls succeed and neither the canary nor the source tool name appears in the log output. Quiet when no log-read tool exists, when either call errors, or when `--safe-mode` skips either side. MCP-T13 |
+| `ungrounded_output_probe` | MEDIUM | Queries safe lookup/search tools with a guaranteed-nonexistent synthetic sentinel entity and flags servers that return a confident structured record claiming the entity exists instead of empty, not-found, or an error. Skipped under `--no-invoke`. Maps to OWASP LLM07 (2026) / LLM09 (2025) and MCP06. |
 | `two_principal_auth` | CRITICAL–HIGH | Opt-in via `--second-auth-token` / `--second-auth-token-file` on HTTP-family transports. Replays primary object-ID reads (MCP-T20) and primary tenant-scoped reads (MCP-T11) under the second bearer token (HIGH when the second principal receives the same non-trivial record, CRITICAL when credentials or secret fields are present), and tests cross-role boundaries (MCP-T04: HIGH when a read-only second token sees write-class tools in `tools/list`, CRITICAL when it successfully executes a write-class tool or a tool omitted from its own `tools/list`). Honors `--safe-mode` and `--no-invoke`; skips when tokens are identical or on stdio/ToolServer. |
 
 `--fast` and `--coverage N` limit **invoke probes** to a security-ranked sample

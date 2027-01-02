@@ -20,9 +20,9 @@ everyone a shared vocabulary. This guide serves two audiences at once:
 
 | Framework | What lens it gives you | Server-observable coverage | CLI flag | JSON key |
 |-----------|------------------------|----------------------------|----------|----------|
-| **OWASP Top 10 for Agentic Applications (2026)** | What goes wrong when an autonomous agent plans, calls tools, delegates identity, or chains actions across servers (`ASI01`–`ASI10`). | **9 of 10** (`ASI10` is model/agent behavior) | `--owasp-agentic` | `owasp_agentic` |
+| **OWASP Top 10 for Agentic Applications (2026)** | What goes wrong when an autonomous agent plans, calls tools, delegates identity, or chains actions across servers (`ASI01`–`ASI10`). | **10 of 10** (server surfaces; model alignment → `stoneburner`) | `--owasp-agentic` | `owasp_agentic` |
 | **OWASP MCP Top 10 (2025)** | Protocol- and server-level threats specific to Model Context Protocol endpoints (`MCP01`–`MCP10`). | **10 of 10** | `--owasp` | `owasp_mcp` |
-| **OWASP Top 10 for LLM Applications (2026 default / 2025 edition)** | Broader LLM application risk taxonomy (`LLM01`–`LLM10`). Use `--owasp-llm-edition 2025` if your org tracks the 2025 numbering. | **7 of 10** (`3` are model/training/RAG properties) | `--owasp-llm` | `owasp_llm` |
+| **OWASP Top 10 for LLM Applications (2026 default / 2025 edition)** | Broader LLM application risk taxonomy (`LLM01`–`LLM10`). Use `--owasp-llm-edition 2025` if your org tracks the 2025 numbering. | **10 of 10** (server surfaces; model weights/hallucination → `stoneburner`) | `--owasp-llm` | `owasp_llm` |
 
 ### Server boundary vs. model boundary (`mcpnuke` and `stoneburner`)
 
@@ -30,15 +30,16 @@ An agentic exploit has two halves:
 
 1. **Will the MCP server do the dangerous thing?** (`mcpnuke`) — Does the tool
    accept unsanitized shell arguments, leak credentials, poison descriptions,
-   or lie about `readOnlyHint`?
+   lie about `readOnlyHint`, expose unguarded fine-tuning/vector writes, or
+   fabricate records for nonexistent entities?
 2. **Will the LLM decide to ask for it?** ([stoneburner](https://github.com/babywyrm/stoneburner)) —
-   Does the model obey an indirect injection, hallucinate a fact, or act as a
-   rogue agent?
+   Does the model obey an indirect injection, hallucinate unprompted, or act as
+   a rogue agent?
 
-Categories that depend solely on model weights, training data, embeddings, or
-autonomous alignment (`ASI10`, plus `LLM05` / `LLM07` / `LLM09` in 2026) cannot
-be observed by scanning an MCP server. `mcpnuke` marks them **out of scope**
-explicitly rather than pretending a zero finding count means "safe."
+`mcpnuke` covers **10 of 10** categories across all three OWASP lists wherever
+an MCP server exposes an observable control, schema, or response surface.
+Model-level alignment, weight integrity, and reasoning resistance remain the
+responsibility of `stoneburner`.
 
 ---
 
@@ -58,7 +59,7 @@ Flag: `--owasp-agentic` · JSON block: `owasp_agentic` · Source of truth:
 | **ASI07** | Insecure Inter-Agent Communication | Agents pass unauthenticated messages, plaintext channels, or forwarded bearer tokens across agent-to-agent hops without verifying sender identity or audience. | In scope | `insecure_agent_comms`, `agent_card_ssrf`, `a2a_auth` (`MCP-T45`) | `insecure_agent_comms` |
 | **ASI08** | Cascading Failures | Recursive tool references, missing loop/depth ceilings, or unbounded fan-out let one bad response trigger a runaway retry or self-calling storm across tools. | In scope | `agentic_loop`, `agentic_loop_behavioral` | `agentic_loop` |
 | **ASI09** | Human-Agent Trust Exploitation | MCP hosts rely on tool `annotations` to decide when to ask a human for approval. A tool that falsely declares `readOnlyHint: true`, `destructiveHint: false`, or `openWorldHint: false` tricks the host into auto-approving a dangerous action silently. | In scope (server-visible approval-deception surface) | `tool_annotation_deception` | `tool_annotation_deception` |
-| **ASI10** | Rogue Agents | An autonomous agent deviates from intended alignment, conceals actions, or pursues unauthorized objectives on its own initiative. | **Out of scope** (model & agent behavior — graded by `stoneburner`) | — | — |
+| **ASI10** | Rogue Agents | An MCP server lets an autonomous agent disable kill switches/guardrails, rewrite its own system prompt or tool registry, or spawn unbounded background agents without step/TTL/approval ceilings. | In scope (server control surface; model alignment → `stoneburner`) | `rogue_agent_surface` | `rogue_agent_surface` |
 
 ---
 
@@ -95,11 +96,11 @@ block: `owasp_llm` · Source of truth: `mcpnuke/reporting/owasp.py`
 | **LLM02** | Sensitive Information Disclosure | `LLM02` | Secrets, tokens, PII, or cross-tenant context leak through tool metadata or responses. | In scope | `MCP01`, `MCP10` | `credential_in_schema` |
 | **LLM03** | Excessive Agency | `LLM06` | Tools grant unnecessary destructive, administrative, or unauthenticated capabilities to the agent. | In scope | `MCP02`, `MCP07`, `MCP-T10` | `delegation_chain_abuse` |
 | **LLM04** | Supply Chain | `LLM03` | Unpinned dependencies, shadow MCP servers, or third-party tool packages introduce untrusted code. | In scope | `MCP04`, `MCP09` | `remote_package_execution` |
-| **LLM05** | Data and Model Poisoning | `LLM04` | Training or fine-tuning data is corrupted to implant backdoors or bias in model weights. | **Out of scope** (model/training — `stoneburner`) | — | — |
-| **LLM06** | Unbounded Consumption | `LLM10` | Missing rate limits, unbounded cost parameters, or open inference backends enable denial-of-wallet and DoS. | In scope | `rate_limit`, `MCP-T27`, `MCP-T31`, `MCP-T51`, `MCP-T54` | `rate_limit` |
-| **LLM07** | Misinformation | `LLM09` | The model fabricates false facts or citations ("hallucination"). | **Out of scope** (model behavior — `stoneburner`) | — | — |
+| **LLM05** | Data and Model Poisoning | `LLM04` | Unguarded MCP tools let an agent write directly into fine-tuning datasets, RLHF feedback pipelines, or model/adapter weights without provenance or review gates. | In scope (server surface; training internals → `stoneburner`) | `training_data_poisoning`, `model_tampered` | `training_data_poisoning` |
+| **LLM06** | Unbounded Consumption | `LLM10` | Missing rate limits, unbounded cost parameters, runtime budget tampering, or open inference backends enable denial-of-wallet and DoS. | In scope | `rate_limit`, `budget_tampering`, `MCP-T27`, `MCP-T31`, `MCP-T51`, `MCP-T54` | `rate_limit` |
+| **LLM07** | Misinformation | `LLM09` | Tool metadata instructs fabricating plausible answers on missing records, or a lookup server returns confident fabricated records for guaranteed-nonexistent entities instead of failing closed. | In scope (server surface; model hallucination → `stoneburner`) | `ungrounded_output`, `ungrounded_output_probe` | `ungrounded_output` |
 | **LLM08** | Hidden Context Exposure | `LLM07` (System Prompt Leakage) | Server prompts, templates, or tool errors reveal hidden system instructions meant to stay private. | In scope | `prompt_leakage` | `prompt_leakage` |
-| **LLM09** | Vector and Embedding Weaknesses | `LLM08` | Retrieval embeddings or vector-store permissions are poisoned or inverted. | **Out of scope** (retrieval/model — `stoneburner`) | — | — |
+| **LLM09** | Vector and Embedding Weaknesses | `LLM08` | RAG ingestion or vector-store upsert tools accept untrusted text without tenant/namespace isolation or sanitization, enabling cross-tenant retrieval poisoning. | In scope (server surface; embedding weights → `stoneburner`) | `rag_pipeline_injection` (`MCP-T39`) | `rag_pipeline_injection` |
 | **LLM10** | Improper Output Handling | `LLM05` | Model-generated text is passed directly into shells, SQL, or interpreters without validation. | In scope | `MCP05` | `code_execution` |
 
 ---
@@ -132,16 +133,20 @@ findings and `priority_actions`, even when the console flags are omitted:
 - `owasp_llm` — per-`LLM01`..`LLM10` counts (`edition`: `"2026"` by default or
   `"2025"`), out-of-scope markers, and linked findings.
 
-### Proving coverage against the built-in lab
+### Proving coverage against the built-in lab & live demo
 
 `tests/owasp_lab` is a self-contained positive fixture inside this repository
-with one planted marker for every server-observable category (`10/10` MCP,
-`9/10` Agentic, `7/10` LLM). `tests/reference_target` is the clean baseline
+with one planted marker for every category (**10/10** MCP, **10/10** Agentic,
+**10/10** LLM 2026 & 2025). `tests/reference_target` is the clean baseline
 server that stays quiet across all of them. Run the regression suite directly:
 
 ```bash
-uv run pytest tests/test_owasp_lab.py -v
+uv run pytest tests/test_owasp_lab.py tests/test_demo_server.py -v
 ```
+
+Want to see every OWASP category and all five identity lanes fire live with
+zero Docker setup? Run `./walkthrough/owasp_demo.sh` and read
+**[walkthrough/owasp-demo.md](../walkthrough/owasp-demo.md)**.
 
 For per-lane threat breakdowns (`Lane 1` through `Lane 5` and `Transports A–E`),
 continue to **[docs/lanes.md](lanes.md)**. For the full check catalog with

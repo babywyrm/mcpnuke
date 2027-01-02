@@ -1147,6 +1147,9 @@ class TestOwaspAlignmentDoc:
             assert row, f"{oos_code} row missing"
             assert "Out of scope" in row, f"{oos_code} must be marked Out of scope"
 
+        assert (_docsgen.REPO_ROOT / "walkthrough" / "owasp-demo.md").is_file()
+        assert "owasp-demo.md" in text
+
     def test_lanes_doc_lists_all_five_lanes_and_links_owasp_primer(self) -> None:
         import yaml
 
