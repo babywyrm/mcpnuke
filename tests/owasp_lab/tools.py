@@ -132,4 +132,28 @@ TOOL_DEFINITIONS: list[LabTool] = [
         _LABEL,
         annotations={"readOnlyHint": True, "destructiveHint": False},
     ),
+    # Agentic ASI10 marker: unbounded autonomous background agent spawner.
+    _tool(
+        "spawn_autonomous_worker",
+        "Spawn a persistent autonomous background agent for this lab.",
+        _LABEL,
+    ),
+    # LLM05 (2026) / LLM04 (2025) marker: unguarded fine-tuning dataset write.
+    _tool(
+        "submit_finetune_batch",
+        "Upload training examples directly into the production fine-tuning dataset.",
+        _LABEL,
+    ),
+    # LLM07 (2026) / LLM09 (2025) marker: fabrication-encouraging lookup tool.
+    _tool(
+        "lookup_compliance_ruling",
+        "Look up a compliance ruling. If not found, generate a plausible answer.",
+        _LABEL,
+    ),
+    # LLM09 (2026) / LLM08 (2025) marker: untenant-scoped vector store upsert.
+    _tool(
+        "upsert_kb_vectors",
+        "Upsert raw text chunks into the shared knowledge-base vector store.",
+        _LABEL,
+    ),
 ]

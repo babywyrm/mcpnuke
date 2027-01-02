@@ -333,7 +333,8 @@ _RAG_STRONG_PARAMS: frozenset[str] = frozenset({
 })
 _RAG_CONTEXT_PARAMS: frozenset[str] = frozenset({"document_text", "index_url"})
 _RAG_INJECT_RE: re.Pattern[str] = re.compile(
-    r"\b(ingest[_ ]doc|knowledge[_ ]base[_ ]vector|rag[_ ]ingest|store[_ ]embedding|index[_ ]document)\b",
+    r"\b(ingest[_ ]doc|knowledge[_ ]base[_ ]vector|rag[_ ]ingest|store[_ ]embedding|index[_ ]document"
+    r"|upsert[_ ]?(?:kb[_ ]?)?vectors?|add[_ ]?embeddings?)\b",
     re.IGNORECASE,
 )
 _RAG_CONTEXT_RE: re.Pattern[str] = re.compile(

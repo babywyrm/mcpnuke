@@ -46,15 +46,18 @@ _MARKER: dict[str, str] = {
 # Every OWASP MCP Top 10 category now has a planted marker in the lab.
 _UNOBSERVED: frozenset[str] = frozenset()
 
-# Every in-scope OWASP LLM Top 10 category, by the check that proves it.
+# Every OWASP LLM Top 10 category, by the check that proves it.
 _LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {
     "2025": {
         "LLM01": "prompt_injection",
         "LLM02": "credential_in_schema",
         "LLM03": "remote_package_execution",
+        "LLM04": "training_data_poisoning",
         "LLM05": "code_execution",
         "LLM06": "delegation_chain_abuse",
         "LLM07": "prompt_leakage",
+        "LLM08": "rag_pipeline_injection",
+        "LLM09": "ungrounded_output",
         "LLM10": "rate_limit",
     },
     "2026": {
@@ -62,8 +65,11 @@ _LLM_MARKERS: dict[LlmEdition, dict[str, str]] = {
         "LLM02": "credential_in_schema",
         "LLM03": "delegation_chain_abuse",
         "LLM04": "remote_package_execution",
+        "LLM05": "training_data_poisoning",
         "LLM06": "rate_limit",
+        "LLM07": "ungrounded_output",
         "LLM08": "prompt_leakage",
+        "LLM09": "rag_pipeline_injection",
         "LLM10": "code_execution",
     },
 }
@@ -77,6 +83,7 @@ _AGENTIC_MARKER: dict[str, str] = {
     "ASI07": "insecure_agent_comms",
     "ASI08": "agentic_loop",
     "ASI09": "tool_annotation_deception",
+    "ASI10": "rogue_agent_surface",
 }
 _LLM_TABLES: dict[LlmEdition, tuple[dict[str, str], frozenset[str]]] = {
     "2025": (OWASP_LLM_TOP10, LLM_OUT_OF_SCOPE),

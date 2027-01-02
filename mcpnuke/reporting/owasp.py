@@ -52,10 +52,11 @@ OWASP_LLM_TOP10: dict[str, str] = {
     "LLM10": "Unbounded Consumption",
 }
 
-# Properties of the model and its training or retrieval data. A server scan
-# cannot observe them, so nothing maps here; model resistance is graded by
-# stoneburner.
-LLM_OUT_OF_SCOPE: frozenset[str] = frozenset({"LLM04", "LLM08", "LLM09"})
+# Server-visible surfaces exist for all 10 categories (training_data_poisoning
+# + model_tampered for LLM04, rag_pipeline_injection for LLM08, ungrounded_output
+# + ungrounded_output_probe for LLM09). Model-side weight/alignment resistance
+# remains graded by stoneburner.
+LLM_OUT_OF_SCOPE: frozenset[str] = frozenset()
 
 # MCP category -> LLM category. MCP05 is LLM05: model output reaching a
 # shell unvalidated is that entry's definition. MCP08 (audit) has no
@@ -82,10 +83,14 @@ TAXONOMY_TO_OWASP_LLM: dict[str, str] = {
     "MCP-T54": "LLM10",  # Unauthenticated Inference Backend Exposure
 }
 
-# Checked first: prompt_leakage is tagged MCP-T01 (injection), but what it
-# finds is LLM07 by name.
+# Checked first: sharp check-level overrides for OWASP LLM 2025.
 CHECK_TO_OWASP_LLM: dict[str, str] = {
     "prompt_leakage": "LLM07",
+    "training_data_poisoning": "LLM04",
+    "model_tampered": "LLM04",
+    "rag_pipeline_injection": "LLM08",
+    "ungrounded_output": "LLM09",
+    "ungrounded_output_probe": "LLM09",
 }
 
 LlmEdition = Literal["2025", "2026"]
@@ -106,7 +111,7 @@ OWASP_LLM_TOP10_2026: dict[str, str] = {
     "LLM10": "Improper Output Handling",
 }
 
-LLM_OUT_OF_SCOPE_2026: frozenset[str] = frozenset({"LLM05", "LLM07", "LLM09"})
+LLM_OUT_OF_SCOPE_2026: frozenset[str] = frozenset()
 
 # The 2025 mapping renumbered. No category changed meaning.
 OWASP_MCP_TO_LLM_2026: dict[str, str | None] = {
@@ -132,6 +137,11 @@ TAXONOMY_TO_OWASP_LLM_2026: dict[str, str] = {
 
 CHECK_TO_OWASP_LLM_2026: dict[str, str] = {
     "prompt_leakage": "LLM08",
+    "training_data_poisoning": "LLM05",
+    "model_tampered": "LLM05",
+    "ungrounded_output": "LLM07",
+    "ungrounded_output_probe": "LLM07",
+    "rag_pipeline_injection": "LLM09",
 }
 
 # OWASP Top 10 for Agentic Applications (2026), in order.
@@ -148,11 +158,10 @@ OWASP_AGENTIC_TOP10: dict[str, str] = {
     "ASI10": "Rogue Agents",
 }
 
-# Rogue agent alignment/behavior cannot be observed from a server scan;
-# model and agent resistance is graded by stoneburner. ASI09 (Human-Agent
-# Trust Exploitation) has a scanner-visible server half via deceptive MCP
-# tool annotations (tool_annotation_deception), mirroring MCP09.
-AGENTIC_OUT_OF_SCOPE: frozenset[str] = frozenset({"ASI10"})
+# All 10 OWASP Agentic categories now have a scanner-visible MCP server surface
+# (including ASI09 via tool_annotation_deception and ASI10 via rogue_agent_surface).
+# Model-side alignment and autonomous reasoning resistance remain graded by stoneburner.
+AGENTIC_OUT_OF_SCOPE: frozenset[str] = frozenset()
 
 # Per each entry's boundary notes: ASI03 holds authentication material and
 # delegation, ASI04 names MCP servers carrying hidden instructions, ASI01 is
@@ -191,6 +200,7 @@ CHECK_TO_OWASP_AGENTIC: dict[str, str] = {
     "agentic_loop": "ASI08",
     "agentic_loop_behavioral": "ASI08",
     "tool_annotation_deception": "ASI09",
+    "rogue_agent_surface": "ASI10",
 }
 
 _MODEL_SIDE: str = "(model-side: out of scope for an MCP server scan)"
@@ -286,6 +296,11 @@ CHECK_TO_OWASP: dict[str, str] = {
     "shadow_mcp_server": "MCP09",
     "tool_poisoning": "MCP03",
     "tool_annotation_deception": "MCP03",
+    "rogue_agent_surface": "MCP02",
+    "training_data_poisoning": "MCP04",
+    "model_tampered": "MCP04",
+    "ungrounded_output": "MCP06",
+    "ungrounded_output_probe": "MCP06",
     # No threat ID fits. Same buckets as their sibling checks.
     "actuator_exploitation": "MCP07",
     "teleport_app_enumeration": "MCP07",

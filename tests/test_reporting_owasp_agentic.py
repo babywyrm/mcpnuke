@@ -58,8 +58,8 @@ class TestContract:
                 assert asi in OWASP_AGENTIC_TOP10, mcp
                 assert asi not in AGENTIC_OUT_OF_SCOPE, mcp
 
-    def test_out_of_scope_is_rogue_agent_behavior(self) -> None:
-        assert {"ASI10"} == AGENTIC_OUT_OF_SCOPE
+    def test_all_ten_agentic_categories_are_in_scope(self) -> None:
+        assert frozenset() == AGENTIC_OUT_OF_SCOPE
 
 
 class TestBucketing:
@@ -94,6 +94,7 @@ class TestBucketing:
             (_finding("MCP-T10", check="agentic_loop"), "ASI08"),
             (_finding("MCP-T10", check="agentic_loop_behavioral"), "ASI08"),
             (_finding("", check="tool_annotation_deception"), "ASI09"),
+            (_finding("", check="rogue_agent_surface"), "ASI10"),
         ],
     )
     def test_overrides(self, finding: Finding, expected: str) -> None:
@@ -119,8 +120,6 @@ class TestReport:
         assert "OWASP Top 10 for Agentic Applications (2026)" in out
         for cat, name in OWASP_AGENTIC_TOP10.items():
             assert f"{cat} — {name}" in out
-        note = "(agent or human behavior: out of scope for an MCP server scan)"
-        assert out.count(note) == 1
         assert "Unmapped" in out
 
     def test_console_output_escapes_server_text(self) -> None:

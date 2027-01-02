@@ -68,8 +68,8 @@ class TestMappingContract:
                 assert llm in OWASP_LLM_TOP10, mcp
                 assert llm not in LLM_OUT_OF_SCOPE, mcp
 
-    def test_out_of_scope_is_the_model_side(self) -> None:
-        assert {"LLM04", "LLM08", "LLM09"} == LLM_OUT_OF_SCOPE
+    def test_all_ten_llm_2025_categories_are_in_scope(self) -> None:
+        assert frozenset() == LLM_OUT_OF_SCOPE
 
 
 class TestBucketing:
@@ -99,6 +99,10 @@ class TestBucketing:
             (_finding("MCP-T54"), "LLM10"),  # open inference backend
             (_finding("MCP-T10"), "LLM06"),  # hallucination-driven destruction
             (_finding("MCP-T01", check="prompt_leakage"), "LLM07"),
+            (_finding("", check="training_data_poisoning"), "LLM04"),
+            (_finding("MCP-T39", check="rag_pipeline_injection"), "LLM08"),
+            (_finding("", check="ungrounded_output"), "LLM09"),
+            (_finding("", check="ungrounded_output_probe"), "LLM09"),
         ],
     )
     def test_sharper_llm_fit_overrides(self, finding: Finding, expected: str) -> None:
@@ -123,8 +127,8 @@ class TestEdition2026:
                 assert llm in OWASP_LLM_TOP10_2026, mcp
                 assert llm not in LLM_OUT_OF_SCOPE_2026, mcp
 
-    def test_out_of_scope_is_the_model_side(self) -> None:
-        assert {"LLM05", "LLM07", "LLM09"} == LLM_OUT_OF_SCOPE_2026
+    def test_all_ten_llm_2026_categories_are_in_scope(self) -> None:
+        assert frozenset() == LLM_OUT_OF_SCOPE_2026
 
     @pytest.mark.parametrize(
         ("finding", "expected"),
@@ -144,6 +148,10 @@ class TestEdition2026:
             (_finding("MCP-T54"), "LLM06"),
             (_finding("MCP-T10"), "LLM03"),
             (_finding("MCP-T01", check="prompt_leakage"), "LLM08"),
+            (_finding("", check="training_data_poisoning"), "LLM05"),
+            (_finding("", check="ungrounded_output"), "LLM07"),
+            (_finding("", check="ungrounded_output_probe"), "LLM07"),
+            (_finding("MCP-T39", check="rag_pipeline_injection"), "LLM09"),
         ],
     )
     def test_bucketing(self, finding: Finding, expected: str) -> None:
@@ -165,7 +173,6 @@ class TestEdition2026:
         assert "OWASP Top 10 for LLM Applications (2026)" in out
         for cat, name in OWASP_LLM_TOP10_2026.items():
             assert f"{cat} — {name}" in out
-        assert out.count("(model-side: out of scope for an MCP server scan)") == 3
 
 
 class TestReport:
@@ -216,7 +223,6 @@ class TestPrint:
         assert "OWASP Top 10 for LLM Applications (2025)" in out
         for cat, name in OWASP_LLM_TOP10.items():
             assert f"{cat} — {name}" in out
-        assert out.count("(model-side: out of scope for an MCP server scan)") == 3
         assert "Unmapped" in out
 
     def test_console_output_escapes_server_text(self) -> None:

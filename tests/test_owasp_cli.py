@@ -167,13 +167,12 @@ def test_cli_owasp_llm_report(
     categories: dict[str, str],
     out_of_scope: frozenset[str],
 ) -> None:
-    """Every in-scope LLM category lights, and the model-side categories
-    stay empty and say why."""
+    """Every in-scope LLM category lights, and any out-of-scope categories say why."""
     plain, report = _scan_lab(tmp_path, "--owasp-llm", *flags)
     assert f"OWASP Top 10 for LLM Applications ({edition}) alignment" in plain
     for code in categories:
         assert f"{code} —" in plain
-    assert plain.count("model-side: out of scope for an MCP server scan") == 3
+    assert plain.count("model-side: out of scope for an MCP server scan") == len(out_of_scope)
     assert report["owasp_llm"]["edition"] == edition
     buckets = report["owasp_llm"]["owasp_llm"]
     lit = {code for code, block in buckets.items() if block["finding_count"]}

@@ -41,6 +41,11 @@ from mcpnuke.checks.execution import (
     check_remote_access,
 )
 from mcpnuke.checks.exfil_flow import check_exfil_flow
+from mcpnuke.checks.governance_surface import (
+    check_budget_tampering,
+    check_policy_override,
+    check_response_redaction,
+)
 from mcpnuke.checks.inference_backend import (
     check_inference_backend,
     check_inference_guardrail_variance,
@@ -84,6 +89,7 @@ from mcpnuke.checks.rate_limit import check_behavioral_rate_limit, check_rate_li
 from mcpnuke.checks.remote_package_exec import check_remote_package_execution
 from mcpnuke.checks.resource_poisoning import check_resource_poisoning
 from mcpnuke.checks.response_credentials import check_response_credentials
+from mcpnuke.checks.rogue_agent_surface import check_rogue_agent_surface
 from mcpnuke.checks.routing_header_binding import check_routing_header_binding
 from mcpnuke.checks.sampling import _pick_security_relevant
 from mcpnuke.checks.schema_overdisclosure import check_schema_overdisclosure
@@ -141,8 +147,13 @@ from mcpnuke.checks.theft import check_token_theft
 from mcpnuke.checks.tool_annotation_deception import check_tool_annotation_deception
 from mcpnuke.checks.tool_output_poisoning import check_credential_forwarding, check_tool_output_poisoning
 from mcpnuke.checks.tool_response_injection import check_tool_response_injection
+from mcpnuke.checks.training_data_poisoning import check_training_data_poisoning
 from mcpnuke.checks.transport import check_sse_security
 from mcpnuke.checks.two_principal import check_two_principal_auth
+from mcpnuke.checks.ungrounded_output import (
+    check_ungrounded_output,
+    check_ungrounded_output_probe,
+)
 from mcpnuke.checks.webhook_persistence import check_webhook_persistence
 from mcpnuke.core.models import ProbeOpts, TargetResult
 from mcpnuke.core.terminal import escape
@@ -245,6 +256,12 @@ _STATIC_CHECK_NAMES: tuple[str, ...] = (
     "jwt_from_output",
     "audit_evasion",
     "tool_annotation_deception",
+    "rogue_agent_surface",
+    "training_data_poisoning",
+    "ungrounded_output",
+    "policy_override",
+    "response_redaction",
+    "budget_tampering",
 )
 
 _JWT_CHECK_NAMES: tuple[str, ...] = (
@@ -353,6 +370,7 @@ def _build_deep_checks(
         ("agentic_loop_behavioral_t10", check_agentic_loop_behavioral, (session, result), {"probe_opts": opts}),
         ("object_idor_probe", check_object_idor_probe, (session, result), {"probe_opts": opts}),
         ("audit_evasion_probe", check_audit_evasion_probe, (session, result), {"probe_opts": opts}),
+        ("ungrounded_output_probe", check_ungrounded_output_probe, (session, result), {"probe_opts": opts}),
     ]
 
     if not fast_mode:
@@ -621,6 +639,12 @@ def run_all_checks(
     _run("object_idor", check_object_idor, result)
     _run("audit_evasion", check_audit_evasion, result)
     _run("tool_annotation_deception", check_tool_annotation_deception, result)
+    _run("rogue_agent_surface", check_rogue_agent_surface, result)
+    _run("training_data_poisoning", check_training_data_poisoning, result)
+    _run("ungrounded_output", check_ungrounded_output, result)
+    _run("policy_override", check_policy_override, result)
+    _run("response_redaction", check_response_redaction, result)
+    _run("budget_tampering", check_budget_tampering, result)
     _run(
         "jwt_from_output",
         check_jwt_from_output,
